@@ -10,7 +10,8 @@
     "revisar-tipos": "tsc",
     "migrar": "node comandos/migrar.ts",
     "cargar-datos-iniciales": "node comandos/cargar-datos-iniciales.ts",
-    "crear-usuario": "node comandos/crear-usuario.ts"
+    "crear-usuario": "node comandos/crear-usuario.ts",
+    "cargar-historias-de-ejemplo": "node comandos/cargar-historias-de-ejemplo.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

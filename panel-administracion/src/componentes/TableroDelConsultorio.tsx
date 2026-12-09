@@ -9,7 +9,9 @@
    hacer pasar. Los que todavía no llegaron se cuentan aparte.
    Usa la misma lista de turnos que la pantalla "Turnos" (no pide nada nuevo).
    ===================================================================== */
+import { useState } from 'react';
 import { nombrePaciente } from '../utilidades/formato';
+import { activarSonido, destrabarSonido, sonarAviso, sonidoActivado } from '../utilidades/sonido';
 import type { Turno } from '../tipos';
 
 // El primero que espera (por horario): a ese hay que hacer pasar
@@ -19,8 +21,25 @@ export const siguienteEnEspera = (turnos: Turno[], medicoId: number) =>
 const COLOR = { atendiendo: ['chip-consulta', 'en consulta'], en_espera: ['chip-espera', 'esperando'], atendido: ['chip-atendido', 'ya atendido'] } as const;
 const ORDEN = ['atendiendo', 'en_espera', 'atendido'] as const;
 
+// Prender o apagar el "din-don" de los avisos (al prenderlo suena una vez, para probar el volumen)
+function BotonSonido() {
+  const [activo, setActivo] = useState(sonidoActivado);
+  const cambiar = () => {
+    activarSonido(!activo);
+    setActivo(!activo);
+    if (!activo) { destrabarSonido(); sonarAviso(); }
+  };
+  return (
+    <button type="button" className="boton boton-texto boton-sonido" onClick={cambiar} aria-pressed={activo}
+      title={activo ? 'Silenciar el sonido de los avisos' : 'Activar el sonido de los avisos'}>
+      <i className={`bi ${activo ? 'bi-bell' : 'bi-bell-slash'}`} aria-hidden="true" /> {activo ? 'Sonido activado' : 'Sonido apagado'}
+    </button>
+  );
+}
+
 export default function TableroDelConsultorio({ turnos }: { turnos: Turno[] }) {
-  const medicos = [...new Map(turnos.map((t) => [t.medico_id, t.medico])).entries()];
+  // Un médico cuyo único turno del día está anulado no tiene nada que mostrar
+  const medicos = [...new Map(turnos.filter((t) => t.estado !== 'cancelado').map((t) => [t.medico_id, t.medico])).entries()];
   return (
     <section className="tablero" aria-label="Tablero del consultorio">
       <div className="tablero-cabeza">
@@ -30,6 +49,7 @@ export default function TableroDelConsultorio({ turnos }: { turnos: Turno[] }) {
           <span><i className="chip-espera" /> Esperando</span>
           <span><i className="chip-atendido" /> Ya atendido</span>
         </div>
+        <BotonSonido />
       </div>
       {!medicos.length && (
         <p className="tablero-vacio">Hoy no hay pacientes con turno todavía. Cuando un médico atienda, acá vas a ver en qué consultorio está cada paciente.</p>

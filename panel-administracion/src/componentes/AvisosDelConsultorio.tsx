@@ -11,6 +11,9 @@
    "en consulta" a "atendido", se avisa. No hace falta nada especial en
    el servidor.
 
+   Cada aviso suena con un "din-don" (utilidades/sonido.ts), salvo que
+   se haya silenciado desde el tablero de Turnos.
+
    Se pone una sola vez en Aplicacion.tsx, solo para admin y secretaría.
    ===================================================================== */
 import { useEffect, useRef } from 'react';
@@ -18,12 +21,23 @@ import { useDatos } from '../utilidades/useDatos';
 import { hoy, nombrePaciente } from '../utilidades/formato';
 import { avisarConsultorio } from './Notificaciones';
 import { siguienteEnEspera } from './TableroDelConsultorio';
+import { destrabarSonido, sonarAviso } from '../utilidades/sonido';
 import type { EstadoTurno, Turno } from '../tipos';
 
 export default function AvisosDelConsultorio() {
   const fecha = hoy();
   const turnos = useDatos<Turno[]>(`/turnos?fecha=${fecha}`, { cadaSegundos: 5 });
   const antes = useRef<Map<number, EstadoTurno> | null>(null);
+
+  // El navegador solo deja sonar después de un clic o una tecla en la página
+  useEffect(() => {
+    window.addEventListener('pointerdown', destrabarSonido);
+    window.addEventListener('keydown', destrabarSonido);
+    return () => {
+      window.removeEventListener('pointerdown', destrabarSonido);
+      window.removeEventListener('keydown', destrabarSonido);
+    };
+  }, []);
 
   useEffect(() => {
     if (!turnos.datos) return;
@@ -33,6 +47,7 @@ export default function AvisosDelConsultorio() {
       for (const t of turnos.datos) {
         if (antes.current.get(t.id) === 'atendiendo' && t.estado === 'atendido') {
           const sigue = siguienteEnEspera(turnos.datos, t.medico_id);
+          sonarAviso();
           avisarConsultorio(
             `${t.medico} terminó con ${nombrePaciente(t)}`,
             sigue ? `Hacé pasar a ${nombrePaciente(sigue)} (turno de las ${sigue.hora}).` : 'No hay nadie esperando para este médico.',

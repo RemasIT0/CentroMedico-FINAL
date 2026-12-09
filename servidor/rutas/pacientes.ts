@@ -67,7 +67,7 @@ rutas.get('/:id', async (req, res) => {
     ...paciente,
     turnos: await turnosBD.listar({ pacienteId: id }),
     puede_ver_historial: verHistorial,
-    consultas: verHistorial ? await historialBD.listarConsultas(id) : [],
+    consultas: verHistorial ? await historialBD.listarConsultas(id, req.usuario.medico_id ?? null) : [],
     antecedentes: verHistorial ? await historialBD.listarAntecedentes(id) : [],
   });
 });

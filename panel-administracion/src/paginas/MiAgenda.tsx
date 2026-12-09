@@ -140,7 +140,10 @@ function TarjetaPaciente({ turno, enConsulta, ritmo, recienSellado, alCambiar, a
   const [registrando, setRegistrando] = useState(false);
   const [sellado, setSellado] = useState<EstadoTurno | null>(null);   // estado final ya guardado
   const ultima = ficha.datos?.consultas?.[0];
-  const alergias = ficha.datos?.antecedentes?.filter((a) => a.tipo === 'alergia') || [];
+  const deTipo = (tipo: string) => (ficha.datos?.antecedentes || []).filter((a) => a.tipo === tipo).map((a) => a.descripcion);
+  const alergias = deTipo('alergia');
+  const medicacion = deTipo('medicacion');
+  const enfermedades = deTipo('enfermedad');
   const anios = edad(ficha.datos?.fecha_nacimiento);
 
   // El momento del sello: se estampa sobre esta tarjeta, se deja ver
@@ -170,7 +173,9 @@ function TarjetaPaciente({ turno, enConsulta, ritmo, recienSellado, alCambiar, a
       {!sellado && <TiempoDeConsulta turno={turno} enConsulta={enConsulta} ritmo={ritmo} />}
 
       <div className="ultima-vez">
-        {alergias.length > 0 && <p className="alerta"><i className="bi bi-exclamation-triangle" aria-hidden="true" /> Alergias: {alergias.map((a) => a.descripcion).join(', ')}</p>}
+        {alergias.length > 0 && <p className="alerta"><i className="bi bi-exclamation-triangle" aria-hidden="true" /> Alergias: {alergias.join(', ')}</p>}
+        {medicacion.length > 0 && <p className="toma"><i className="bi bi-capsule" aria-hidden="true" /> <strong>Toma:</strong> {medicacion.join(' · ')}</p>}
+        {enfermedades.length > 0 && <p><strong>Enfermedades:</strong> {enfermedades.join(', ')}</p>}
         {ultima
           ? <p><strong>Última consulta ({ultima.fecha.slice(0, 10).split('-').reverse().join('/')}):</strong> {ultima.diagnostico || ultima.motivo || 'sin diagnóstico cargado'}{ultima.indicaciones ? `. ${ultima.indicaciones}` : ''}</p>
           : <p className="apoyo">{ficha.cargando ? 'Buscando historial…' : 'Primera consulta: no hay historial cargado.'}</p>}
@@ -225,7 +230,7 @@ function FormularioConsulta({ turno, alCancelar, alGuardar }: { turno: Turno; al
         <Campo etiqueta="Indicaciones y tratamiento" id="indicaciones">
           <textarea id="indicaciones" className="entrada" value={datos.indicaciones} onChange={cambiar('indicaciones')} />
         </Campo>
-        <Campo etiqueta="Notas privadas" id="notas">
+        <Campo etiqueta="Notas privadas (solo las ves vos)" id="notas">
           <textarea id="notas" className="entrada" value={datos.notas} onChange={cambiar('notas')} />
         </Campo>
       </div>

@@ -12,15 +12,18 @@ export type DatosConsulta = {
   motivo: string | null; diagnostico: string | null; indicaciones: string | null; notas: string | null;
 };
 
-export const listarConsultas = (pacienteId: number) =>
+// Las NOTAS PRIVADAS solo vuelven si quien mira es el médico que las escribió
+// (otros médicos y la administración reciben null). "medicoQueMira" es null para el admin.
+export const listarConsultas = (pacienteId: number, medicoQueMira: number | null) =>
   consultar(
-    `SELECT c.id, c.fecha, c.motivo, c.diagnostico, c.indicaciones, c.notas, c.medico_id,
+    `SELECT c.id, c.fecha, c.motivo, c.diagnostico, c.indicaciones, c.medico_id,
+            CASE WHEN c.medico_id = $2 THEN c.notas END AS notas,
             m.titulo || ' ' || m.nombre || ' ' || m.apellido AS medico
      FROM consultas c
      JOIN medicos m ON m.id = c.medico_id
      WHERE c.paciente_id = $1
      ORDER BY c.fecha DESC`,
-    [pacienteId],
+    [pacienteId, medicoQueMira],
   );
 
 // Se usa dentro de una transacción (junto con marcar el turno como atendido)

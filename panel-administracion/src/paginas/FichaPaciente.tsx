@@ -207,7 +207,7 @@ function Historial({ paciente, alCambiar }: { paciente: DatosDeLaFicha; alCambia
                 {c.motivo && <><dt>Motivo</dt><dd>{c.motivo}</dd></>}
                 {c.diagnostico && <><dt>Diagnóstico</dt><dd>{c.diagnostico}</dd></>}
                 {c.indicaciones && <><dt>Indicaciones</dt><dd>{c.indicaciones}</dd></>}
-                {c.notas && <><dt>Notas</dt><dd>{c.notas}</dd></>}
+                {c.notas && <><dt>Tus notas</dt><dd>{c.notas} <span className="apoyo">(privadas: solo las ves vos)</span></dd></>}
               </dl>
             </article>
           ))}

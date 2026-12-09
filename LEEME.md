@@ -119,6 +119,8 @@ npm run crear-usuario -- tu-correo@ejemplo.com UnaClaveSegura123 admin
 
 Con eso se crea el primer administrador. Entra al panel con su **nombre de usuario** (lo que está antes de la @ del correo, por ejemplo `tu-correo`) o con el correo completo.
 
+**Opcional, para mostrar el sistema:** `npm run cargar-historias-de-ejemplo` les carga a los 24 pacientes de ejemplo alergias, antecedentes, consultas con distintos médicos y turnos próximos (todo ficticio, con fechas calculadas desde el día en que se corre). Se puede correr de nuevo sin duplicar nada, y `npm run cargar-historias-de-ejemplo -- --borrar` lo quita.
+
 Al resto del personal se le da acceso desde el panel: en **Empleados** (o en la ficha de cada **Médico**) aparece quién no tiene usuario, con el botón **Darle acceso**. El nombre de usuario se sugiere solo (por ejemplo, "Laura Díaz" → `ldiaz`) y el correo es opcional.
 
 ### 5. Arrancar (modo desarrollo)

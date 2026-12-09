@@ -572,6 +572,7 @@ button.renglon:hover { background: var(--papel); }
 .tablero-cabeza { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin-bottom: 10px; }
 .tablero-cabeza h2 { font-size: 1.2rem; }
 .leyenda { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.85rem; color: var(--tinta-2); }
+.boton-sonido { margin-left: auto; font-size: 0.85rem; padding: 4px 10px; }
 .leyenda span { display: inline-flex; align-items: center; gap: 6px; }
 .leyenda i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
 .tablero-medicos { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
