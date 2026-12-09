@@ -58,7 +58,7 @@ Las tres partes están escritas en **TypeScript** (`.ts` y `.tsx`): es JavaScrip
 |---|---|
 | **admin** | Todo: médicos, horarios, empleados, obras sociales, usuarios, historial clínico. |
 | **medico** | Su agenda (quién atiende ahora y quién sigue), sus pacientes y su historial, registrar consultas. |
-| **secretaria** | Dar turnos, marcar llegadas, cargar pacientes y ausencias de médicos. **No ve datos clínicos.** |
+| **secretaria** | Dar turnos, marcar llegadas, cargar pacientes y ausencias de médicos. Con los médicos que no usan el panel, hacer pasar y marcar la salida. **No ve datos clínicos.** |
 
 El admin puede **bloquear el acceso** de cualquier usuario que no sea administrador (Usuarios → "Bloquear acceso"). El usuario no se borra y se le puede devolver el acceso; si estaba usando el panel, queda afuera en el acto.
 
@@ -72,6 +72,7 @@ El admin puede **bloquear el acceso** de cualquier usuario que no sea administra
 6. Al **dar o reprogramar un turno**, el panel muestra directamente los **días que tienen cupos libres** (próximos 60 días) y cuántos quedan en cada uno; al tocar un día aparecen sus horarios.
 7. En **Turnos**, una **tira de dos semanas** muestra cuántos turnos hay cada día (y si alguno hay que reprogramar). Si el día elegido está vacío, un botón lleva al próximo día con turnos.
 8. **Cuando una consulta dura más o menos que el turno:** se anota la hora real de cada paso (llegó, lo llamaron, terminó). Con eso, hoy, recepción y el médico ven quién está en consulta y hace cuánto, si se va **atrasado** y a qué hora aproximada se atendería cada paciente que espera. Si el médico termina antes y el siguiente ya llegó, puede llamarlo antes de su hora. Los cupos no cambian solos: en la ficha del médico se ve cuánto duran **de verdad** sus consultas (últimos 60 días) y, si suele pasarse o terminar antes, se sugiere ajustar la duración del turno.
+9. **Médicos que no usan el panel ("lo maneja recepción"):** si un médico prefiere que recepción le haga pasar a los pacientes, el admin marca en su ficha **"No usa el panel"** (columna `medicos.maneja_recepcion`). Para un día suelto, en **Turnos** la secretaria activa **"Hoy lo maneja recepción"** en la fila del médico; vale solo ese día (tabla `manejo_del_dia`) y al día siguiente vuelve a lo habitual. Esos días la secretaria ve **Hacer pasar** (→ atendiendo) y **Ya salió** (→ atendido), así el tablero y el atraso siguen funcionando. El médico puede usar el panel igual cualquier día. Cada turno guarda quién lo manejó (`turnos.manejado_por`: `medico` o `recepcion`); en la historia del paciente, un turno atendido sin consulta cargada figura como **registro en papel**.
 
 ---
 

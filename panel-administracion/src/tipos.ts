@@ -47,6 +47,8 @@ export type Turno = {
   llamado_en: string | null;   // el médico lo llamó
   terminado_en: string | null; // terminó la consulta
   duracion: number;            // minutos por turno de ese médico
+  maneja_recepcion: boolean;   // ese día el consultorio lo maneja recepción (médico sin panel)
+  manejado_por: 'medico' | 'recepcion' | null; // quién lo hizo pasar / lo terminó
 };
 
 // Un día con cupos libres de un médico (GET /api/turnos/dias-libres)
@@ -71,6 +73,7 @@ export type Medico = {
   duracion_turno_min: number;
   turnos_online: boolean;
   activo: boolean;
+  maneja_recepcion: boolean;  // no usa el panel: recepción le hace pasar los pacientes
   usuario_id: number | null;
   foto: string | null;
   especialidades: Especialidad[];

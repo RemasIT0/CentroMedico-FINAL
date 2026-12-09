@@ -49,11 +49,20 @@ const ACCIONES: Partial<Record<EstadoTurno, Accion[]>> = {
   ausente: [['pendiente', 'Deshacer', 'boton-texto', 'arrow-counterclockwise'], [REPROGRAMAR, 'Darle otro día', 'boton-texto', 'calendar2-range']],
 };
 
-// La llegada se marca el día del turno; "no vino", cuando ya pasó su horario (el servidor controla lo mismo)
-const sePuedeHoy = (t: Turno, estado: Accion[0]) => (estado === 'en_espera' ? t.fecha === hoy() : estado === 'ausente' ? yaEsLaHora(t) : true);
+// Con un médico que no usa el panel (ese día lo maneja recepción), la secretaria también
+// lo hace pasar al consultorio y marca cuando sale.
+const DEL_CONSULTORIO: Partial<Record<EstadoTurno, Accion[]>> = {
+  pendiente: [['atendiendo', 'Hacer pasar', 'boton', 'box-arrow-in-right']],
+  en_espera: [['atendiendo', 'Hacer pasar', 'boton', 'box-arrow-in-right']],
+  atendiendo: [['atendido', 'Ya salió', 'boton', 'box-arrow-right'], ['en_espera', 'Volver a la sala', 'boton-texto', 'arrow-counterclockwise']],
+};
+const accionesDe = (t: Turno): Accion[] => [...(t.maneja_recepcion ? DEL_CONSULTORIO[t.estado] || [] : []), ...(ACCIONES[t.estado] || [])];
+
+// La llegada y el consultorio se marcan el día del turno; "no vino", cuando ya pasó su horario (el servidor controla lo mismo)
+const sePuedeHoy = (t: Turno, estado: Accion[0]) => (['en_espera', 'atendiendo', 'atendido'].includes(estado) ? t.fecha === hoy() : estado === 'ausente' ? yaEsLaHora(t) : true);
 
 // Cómo se cuenta cada cambio en el cartelito de "Listo"
-const HECHO: Partial<Record<EstadoTurno, string>> = { en_espera: 'llegó, está en la sala de espera', pendiente: 'se deshizo la llegada', ausente: 'quedó como que no vino', cancelado: 'turno anulado, el cupo quedó libre' };
+const HECHO: Partial<Record<EstadoTurno, string>> = { atendiendo: 'pasó al consultorio', atendido: 'salió del consultorio, quedó atendido', en_espera: 'está en la sala de espera', pendiente: 'se deshizo la llegada', ausente: 'quedó como que no vino', cancelado: 'turno anulado, el cupo quedó libre' };
 
 export default function Turnos() {
   const [parametros] = useSearchParams();
@@ -91,6 +100,16 @@ export default function Turnos() {
       await api.patch(`/turnos/${turno.id}/estado`, { estado });
       setRecienSellado(turno.id);
       avisarListo(`${nombrePaciente(turno)}: ${HECHO[estado] || 'turno actualizado'}.`, estado === 'cancelado' ? () => deshacerAnulacion(turno) : undefined);
+      await recargarTodo();
+    } catch (e) { setError(mensajeDe(e)); }
+  }
+
+  // "Hoy lo maneja recepción": solo por hoy, mañana vuelve a lo habitual del médico
+  async function cambiarManejo(medicoId: number, recepcion: boolean) {
+    setError('');
+    try {
+      await api.put(`/medicos/${medicoId}/manejo-de-hoy`, { maneja_recepcion: recepcion });
+      avisarListo(recepcion ? 'Hoy recepción hace pasar a los pacientes de este médico y marca cuando salen.' : 'Hoy el médico maneja su consultorio desde el panel.');
       await recargarTodo();
     } catch (e) { setError(mensajeDe(e)); }
   }
@@ -168,6 +187,12 @@ export default function Turnos() {
             <h2>{grupo.medico}</h2>
             <span className="apoyo">{grupo.especialidades} · {plural(grupo.turnos.filter((t) => t.estado !== 'cancelado').length, 'turno', 'turnos')} · {grupo.turnos.filter((t) => t.estado === 'en_espera').length} en espera</span>
             {ritmo && <RitmoDelMedico ritmo={ritmo} />}
+            {esHoy && (
+              <label className="interruptor" title="Para un médico que hoy no usa la computadora: recepción lo hace pasar y marca cuando sale. Mañana vuelve a lo habitual.">
+                <input type="checkbox" checked={grupo.turnos[0].maneja_recepcion} onChange={(e) => cambiarManejo(grupo.medicoId, e.target.checked)} />
+                Hoy lo maneja recepción
+              </label>
+            )}
           </header>
           {grupo.turnos.map((t) => (
             <div key={t.id} className={`turno-fila${t.estado === 'cancelado' ? ' anulado' : ''}${sinAtencion(t) ? ' sin-atencion' : ''}`}>
@@ -181,7 +206,7 @@ export default function Turnos() {
               <span className="cobertura">{t.obra_social || 'Sin obra social'}<small>{t.numero_afiliado}</small></span>
               <span>{t.estado !== 'pendiente' && <Sello estado={t.estado} nuevo={t.id === recienSellado} />}</span>
               <span className="acciones-fila">
-                {(ACCIONES[t.estado] || []).filter(([estado]) => sePuedeHoy(t, estado)).map(([estado, texto, estilo, icono]) => (
+                {accionesDe(t).filter(([estado]) => sePuedeHoy(t, estado)).map(([estado, texto, estilo, icono]) => (
                   <button key={estado} className={`boton boton-chico ${estilo}`} onClick={() => cambiarEstado(t, estado)}><Icono nombre={icono} />{texto}</button>
                 ))}
               </span>

@@ -32,7 +32,8 @@ const diaMes = (fecha: string) => fecha.split('-').reverse().slice(0, 2).join('/
 // Qué estados puede poner cada rol
 const ESTADOS_PERMITIDOS: Record<Rol, readonly EstadoTurno[]> = {
   admin: ESTADOS,
-  secretaria: ['pendiente', 'en_espera', 'ausente', 'cancelado'], // recepción: llegó, no vino, cancelar
+  // recepción: llegó, no vino, cancelar; y, con los médicos que no usan el panel, "Hacer pasar" y "Ya salió"
+  secretaria: ['pendiente', 'en_espera', 'ausente', 'cancelado', 'atendiendo', 'atendido'],
   medico: ['en_espera', 'atendiendo', 'atendido', 'ausente'],     // consultorio: llamar, terminar
 };
 
@@ -158,8 +159,19 @@ rutas.patch('/:id/estado', async (req, res) => {
     if (req.usuario.rol !== 'admin') throw new ErrorDeDatos('Ese paciente ya fue atendido: el turno no se puede cambiar.', 409);
     if (await turnosBD.tieneConsulta(id)) throw new ErrorDeDatos('Ese turno tiene una consulta registrada: no se puede cambiar su estado.', 409);
   }
+  // ¿Ese día el consultorio lo maneja recepción? (médico que no usa el panel)
+  const recepcionManeja = await medicosBD.manejaRecepcion(turno.medico_id, turno.fecha);
+  if (req.usuario.rol === 'secretaria' && ['atendiendo', 'atendido'].includes(estado) && !recepcionManeja) {
+    const medico = await medicosBD.obtener(turno.medico_id);
+    throw new ErrorDeDatos(`${medico ? `${medico.titulo} ${medico.nombre} ${medico.apellido}` : "Ese médico"} usa el panel: llama y termina la consulta desde su agenda. Si hoy no lo usa, activá "Hoy lo maneja recepción".`, 403);
+  }
+  if (req.usuario.rol === 'secretaria' && estado === 'atendido' && turno.estado !== 'atendiendo' && turno.estado !== 'atendido') {
+    throw new ErrorDeDatos('Primero hacé pasar al paciente ("Hacer pasar"); "Ya salió" se marca cuando sale del consultorio.', 409);
+  }
   // Mientras está en el consultorio, el estado lo maneja el médico
-  if (turno.estado === 'atendiendo' && req.usuario.rol === 'secretaria') {
+  // (salvo que ese día lo maneje recepción: ahí puede marcar "Ya salió" o volverlo a la sala)
+  if (turno.estado === 'atendiendo' && req.usuario.rol === 'secretaria'
+      && !(recepcionManeja && ['atendido', 'en_espera'].includes(estado))) {
     throw new ErrorDeDatos('El paciente está en el consultorio: el médico es quien termina el turno.', 409);
   }
   // Los estados del día van con la fecha del turno:
@@ -191,7 +203,7 @@ rutas.patch('/:id/estado', async (req, res) => {
       throw new ErrorDeDatos(`Todavía está en consulta ${adentro.paciente_apellido}, ${adentro.paciente_nombre} (${adentro.hora}). Terminá con ese paciente antes de llamar al siguiente.`, 409);
     }
   }
-  await enTransaccion((bd) => turnosBD.cambiarEstado(bd, id, estado));
+  await enTransaccion((bd) => turnosBD.cambiarEstado(bd, id, estado, req.usuario.rol === 'medico' ? 'medico' : 'recepcion'));
   await registrar(req.usuario.id, 'modificar', 'turnos', id, `Estado: ${turno.estado} -> ${estado}`);
   res.json({ ok: true });
 });
@@ -290,7 +302,7 @@ rutas.post('/:id/consulta', permitir('admin', 'medico'), async (req, res) => {
     const nueva = await crearConsulta(bd, {
       turnoId: id, pacienteId: turno.paciente_id, medicoId: turno.medico_id, ...datos,
     });
-    if (!cargaTardia) await turnosBD.cambiarEstado(bd, id, 'atendido');
+    if (!cargaTardia) await turnosBD.cambiarEstado(bd, id, 'atendido', 'medico');
     return nueva;
   });
   await registrar(req.usuario.id, 'crear', 'consultas', consulta.id);

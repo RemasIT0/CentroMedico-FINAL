@@ -64,6 +64,7 @@ export default function TableroDelConsultorio({ turnos }: { turnos: Turno[] }) {
           return (
             <article key={medicoId} className="tablero-medico">
               <h3>{medico}</h3>
+              {suyos[0]?.maneja_recepcion && <p className="tablero-recepcion"><i className="bi bi-person-badge" aria-hidden="true" /> Lo maneja recepción</p>}
               {adentro
                 ? <p className="tablero-estado">Atendiendo a {nombrePaciente(adentro)}</p>
                 : sigue

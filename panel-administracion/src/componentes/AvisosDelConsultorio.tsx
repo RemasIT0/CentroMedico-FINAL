@@ -45,7 +45,8 @@ export default function AvisosDelConsultorio() {
     // La primera vez solo se guarda cómo está todo (no se avisa lo que ya pasó)
     if (antes.current) {
       for (const t of turnos.datos) {
-        if (antes.current.get(t.id) === 'atendiendo' && t.estado === 'atendido') {
+        // Si lo marcó recepción ("Ya salió"), ya lo sabe: no hace falta avisarle
+        if (antes.current.get(t.id) === 'atendiendo' && t.estado === 'atendido' && t.manejado_por !== 'recepcion') {
           const sigue = siguienteEnEspera(turnos.datos, t.medico_id);
           sonarAviso();
           avisarConsultorio(

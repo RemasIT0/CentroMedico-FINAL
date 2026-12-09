@@ -95,6 +95,9 @@ export default function MiAgenda() {
 
       <AvisoError>{error || turnos.error}</AvisoError>
 
+      {lista[0]?.maneja_recepcion && (
+        <p className="apoyo aviso-recepcion"><Icono nombre="person-badge" /> Este día recepción hace pasar a tus pacientes y marca cuando salen. Igual podés llamarlos y cargar las consultas desde acá.</p>
+      )}
       {fecha === hoy() && <SinRegistrar turnos={lista} alGuardar={turnos.recargar} />}
 
       {turnos.cargando ? <Cargando /> : (

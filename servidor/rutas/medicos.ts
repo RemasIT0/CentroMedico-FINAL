@@ -37,6 +37,8 @@ const CAMPOS_MEDICO = {
   duracion_turno_min: { tipo: 'entero', min: 5, max: 240, obligatorio: true, nombre: 'duración del turno' },
   turnos_online: { tipo: 'booleano', porDefecto: true },
   activo: { tipo: 'booleano', porDefecto: true },
+  // Médico que no usa el panel: recepción le hace pasar los pacientes y marca cuando salen
+  maneja_recepcion: { tipo: 'booleano', porDefecto: false },
 } as const satisfies Reglas;
 
 async function medicoExistente(id: number): Promise<Medico> {
@@ -86,6 +88,16 @@ rutas.put('/:id', permitir('admin'), async (req, res) => {
   await medicosBD.guardar(medico.id, datos, especialidadIds);
   await registrar(req.usuario.id, 'modificar', 'medicos', medico.id);
   res.json({ ok: true });
+});
+
+// "Hoy lo maneja recepción": cambio solo por HOY (mañana vuelve a lo habitual del médico).
+// Recibe { maneja_recepcion: true | false }
+rutas.put('/:id/manejo-de-hoy', permitir('admin', 'secretaria'), async (req, res) => {
+  const medico = await medicoExistente(leerId(req.params.id));
+  const { maneja_recepcion: valor } = leerCampos(req.body, { maneja_recepcion: { tipo: 'booleano', obligatorio: true } });
+  await medicosBD.cambiarManejoDelDia(medico.id, fechaDeHoy(), valor);
+  await registrar(req.usuario.id, 'modificar', 'medicos', medico.id, valor ? 'Hoy el consultorio lo maneja recepción' : 'Hoy el médico usa el panel');
+  res.json({ ok: true, maneja_recepcion: valor });
 });
 
 // Recibe { horarios: [{ dia_semana: 1, hora_inicio: "16:00", hora_fin: "20:30" }, ...] }

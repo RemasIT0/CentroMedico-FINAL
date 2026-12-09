@@ -719,7 +719,7 @@ button.renglon:hover { background: var(--papel); }
 .nota-consultorio .nota > .bi { font-size: 1.6rem; color: var(--verde); }
 .nota-consultorio strong { display: block; color: var(--tinta); }
 @media (max-width: 600px) {
-  .Toastify__toast-container--bottom-right { right: 12px; left: 12px; bottom: 12px; width: auto; }
+  .Toastify__toast-container--bottom-center { right: 12px; left: 12px; bottom: 12px; width: auto; transform: none; }
 }
 
 
@@ -806,7 +806,7 @@ h2 > .bi { color: var(--acento); margin-right: 10px; font-size: 0.9em; }
    elegidas, en el azul de los botones.
    --------------------------------------------------------------------- */
 .pagina { padding-bottom: 120px; }   /* que el botón "Ayuda" no tape lo último de la página */
-.Toastify__toast-container--bottom-right { bottom: 92px; }   /* los avisos, por encima del botón */
+/* Los avisos van abajo al centro: así no tapan los botones de cada turno (a la derecha) ni el botón "Ayuda" */
 
 .asistente-lanzador {
   position: fixed; right: 24px; bottom: 24px; z-index: 40;
@@ -925,7 +925,7 @@ h2 > .bi { color: var(--acento); margin-right: 10px; font-size: 0.9em; }
   .asistente-lanzador.abierto { display: none; }
   .asistente { inset: 0; width: auto; height: auto; border-radius: 0; border: 0; }
   .asistente-del { display: none; }
-  .Toastify__toast-container--bottom-right { bottom: 82px; }
+  .Toastify__toast-container--bottom-center { bottom: 82px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .asistente, .burbuja { animation: none; }
@@ -940,3 +940,11 @@ h2 > .bi { color: var(--acento); margin-right: 10px; font-size: 0.9em; }
 .nota:has(.nota-deshacer) { flex-wrap: wrap; row-gap: 10px; }
 .nota:has(.nota-deshacer) > span:nth-child(2) { flex: 1 1 150px; }
 .nota-deshacer { margin-left: auto; flex-shrink: 0; }
+
+/* Médico sin panel: recepción lo hace pasar y marca cuando sale */
+.medico-del-dia > header .interruptor { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; cursor: pointer; padding: 4px 10px; border: 1px solid var(--filete); border-radius: 999px; background: var(--papel); }
+.medico-del-dia > header .interruptor:has(input:checked) { border-color: var(--borde-azul); background: var(--azul-fondo); font-weight: 600; }
+.interruptor input { width: 18px; height: 18px; accent-color: var(--acento); }
+.tablero-recepcion { font-size: 0.85rem; color: var(--tinta-3); margin: 0 0 4px; }
+.aviso-recepcion { background: var(--azul-fondo); border: 1px solid var(--borde-azul); border-radius: var(--radio); padding: 10px 14px; margin-bottom: 14px; }
+.consulta.sin-registro p { margin: 0; }

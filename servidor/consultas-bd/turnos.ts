@@ -12,7 +12,10 @@ export type FiltrosTurnos = { fecha?: string | null; medicoId?: number | null; p
 export const listar = ({ fecha = null, medicoId = null, pacienteId = null }: FiltrosTurnos) =>
   consultar(
     `SELECT t.id, t.fecha, t.hora, t.estado, t.origen, t.medico_id, t.paciente_id, t.especialidad_id,
-            t.llego_en, t.llamado_en, t.terminado_en, m.duracion_turno_min AS duracion,
+            t.llego_en, t.llamado_en, t.terminado_en, m.duracion_turno_min AS duracion, t.manejado_por,
+            -- ¿Ese día el consultorio lo maneja recepción? (cambio del día, o lo habitual del médico)
+            COALESCE((SELECT d.maneja_recepcion FROM manejo_del_dia d WHERE d.medico_id = t.medico_id AND d.fecha = t.fecha),
+                     m.maneja_recepcion) AS maneja_recepcion,
             p.dni, p.nombre AS paciente_nombre, p.apellido AS paciente_apellido, p.telefono AS paciente_telefono,
             os.nombre AS obra_social, p.numero_afiliado,
             m.titulo || ' ' || m.nombre || ' ' || m.apellido AS medico,
@@ -161,10 +164,13 @@ export const enConsultaCon = (medicoId: number, excluirId: number) =>
 // Cambia el estado y anota la hora REAL de cada paso (migración 005):
 //   en_espera -> llego_en · atendiendo -> llamado_en · atendido -> terminado_en
 // Si se deshace un paso (por ejemplo "Deshacer llegada"), se borran las horas de los pasos siguientes.
-export const cambiarEstado = (bd: ConexionTransaccion, id: number, estado: EstadoTurno) =>
+// manejadoPor: quién lo hace pasar / termina ('medico' desde su panel o 'recepcion')
+export const cambiarEstado = (bd: ConexionTransaccion, id: number, estado: EstadoTurno, manejadoPor: 'medico' | 'recepcion' | null = null) =>
   bd.consultar(
     `UPDATE turnos SET
        estado = $2::VARCHAR,
+       manejado_por = CASE WHEN $2::VARCHAR IN ('atendiendo', 'atendido') THEN COALESCE($3::VARCHAR, manejado_por)
+                           WHEN $2::VARCHAR IN ('pendiente', 'en_espera') THEN NULL ELSE manejado_por END,
        llego_en = CASE WHEN $2::VARCHAR = 'en_espera' THEN COALESCE(llego_en, NOW())
                        WHEN $2::VARCHAR = 'pendiente' THEN NULL ELSE llego_en END,
        llamado_en = CASE WHEN $2::VARCHAR = 'atendiendo' THEN COALESCE(llamado_en, NOW())
@@ -172,7 +178,7 @@ export const cambiarEstado = (bd: ConexionTransaccion, id: number, estado: Estad
        terminado_en = CASE WHEN $2::VARCHAR = 'atendido' THEN COALESCE(terminado_en, NOW())
                            WHEN $2::VARCHAR IN ('pendiente', 'en_espera', 'atendiendo') THEN NULL ELSE terminado_en END
      WHERE id = $1`,
-    [id, estado],
+    [id, estado, manejadoPor],
   );
 
 // Cuántos turnos hay cada día entre dos fechas (para la tira de días de recepción).

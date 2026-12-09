@@ -79,9 +79,9 @@ const codigoDesde = (texto: string) => texto.normalize('NFD').replace(/[̀-ͯ]/g
 type DatosFormulario = {
   titulo: string; nombre: string; apellido: string; codigo: string; dni: string; matricula: string;
   telefono: string; correo: string; foto: string; nota_publica: string; indicaciones: string;
-  duracion_turno_min: number | string; turnos_online: boolean; activo: boolean; especialidad_ids: number[];
+  duracion_turno_min: number | string; turnos_online: boolean; activo: boolean; maneja_recepcion: boolean; especialidad_ids: number[];
 };
-type CampoDeTexto = Exclude<keyof DatosFormulario, 'turnos_online' | 'activo' | 'especialidad_ids'>;
+type CampoDeTexto = Exclude<keyof DatosFormulario, 'turnos_online' | 'activo' | 'maneja_recepcion' | 'especialidad_ids'>;
 
 function DatosMedico({ medico, alGuardar }: { medico: DatosDeLaFicha | null; alGuardar: () => void }) {
   const navegar = useNavigate();
@@ -93,6 +93,7 @@ function DatosMedico({ medico, alGuardar }: { medico: DatosDeLaFicha | null; alG
     nota_publica: medico?.nota_publica || '', indicaciones: medico?.indicaciones || '',
     duracion_turno_min: medico?.duracion_turno_min || 30,
     turnos_online: medico ? medico.turnos_online : true, activo: medico ? medico.activo : true,
+    maneja_recepcion: medico?.maneja_recepcion ?? false,
     especialidad_ids: medico?.especialidades.map((e) => e.id) || [],
   }));
   const [error, setError] = useState('');
@@ -155,6 +156,7 @@ function DatosMedico({ medico, alGuardar }: { medico: DatosDeLaFicha | null; alG
         <div className="campo campo-ancho casillas">
           <label className="marca-casilla"><input type="checkbox" checked={datos.turnos_online} onChange={cambiar('turnos_online')} />Se pueden sacar turnos por la web</label>
           <label className="marca-casilla"><input type="checkbox" checked={datos.activo} onChange={cambiar('activo')} />Activo (atiende en el centro)</label>
+          <label className="marca-casilla"><input type="checkbox" checked={datos.maneja_recepcion} onChange={cambiar('maneja_recepcion')} />No usa el panel: recepción le hace pasar los pacientes y marca cuando salen</label>
         </div>
       </div>
       <AvisoError>{error}</AvisoError>

@@ -171,6 +171,14 @@ function Historial({ paciente, alCambiar }: { paciente: DatosDeLaFicha; alCambia
     } catch (err) { setError(mensajeDe(err)); }
   }
 
+  // Consultas cargadas + turnos atendidos SIN consulta (médico que no usa el panel, o
+  // "Terminar sin registrar"), todo junto y del más nuevo al más viejo
+  const historia = [
+    ...paciente.consultas.map((c) => ({ cuando: new Date(c.fecha).getTime(), consulta: c, turno: null })),
+    ...paciente.turnos.filter((t) => t.estado === 'atendido' && !t.consulta_id)
+      .map((t) => ({ cuando: new Date(`${t.fecha}T${t.hora}:00-03:00`).getTime(), consulta: null, turno: t })),
+  ].sort((a, b) => b.cuando - a.cuando) as ({ cuando: number } & ({ consulta: DatosDeLaFicha['consultas'][number]; turno: null } | { consulta: null; turno: Turno }))[];
+
   return (
     <>
       <section>
@@ -199,8 +207,17 @@ function Historial({ paciente, alCambiar }: { paciente: DatosDeLaFicha; alCambia
 
       <section className="seccion">
         <h2><Icono nombre="clipboard2-pulse" /> Consultas</h2>
-        {!paciente.consultas.length ? <Vacio icono="journal-medical">Todavía no hay consultas registradas.</Vacio>
-          : paciente.consultas.map((c) => (
+        {!historia.length ? <Vacio icono="journal-medical">Todavía no hay consultas registradas.</Vacio>
+          : historia.map(({ consulta: c, turno: t }) => t ? (
+            <article key={`t${t.id}`} className="consulta sin-registro">
+              <header><h3>{fechaCorta(t.fecha)} {t.hora}</h3><span className="apoyo">{t.medico}</span></header>
+              <p className="apoyo">
+                <Icono nombre="journal-x" /> {t.manejado_por === 'recepcion'
+                  ? 'Atendido. Sin registro en el sistema: la consulta se anotó en papel.'
+                  : 'Atendido. El médico no cargó la consulta en el sistema.'}
+              </p>
+            </article>
+          ) : (
             <article key={c.id} className="consulta">
               <header><h3>{fechaHora(c.fecha)}</h3><span className="apoyo">{c.medico}</span></header>
               <dl>

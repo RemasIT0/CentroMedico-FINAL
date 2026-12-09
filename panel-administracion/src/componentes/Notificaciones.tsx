@@ -110,7 +110,7 @@ export function NotificacionesDelPanel() {
 
   return (
     <>
-      <ToastContainer position="bottom-right" autoClose={3500} hideProgressBar closeButton={false}
+      <ToastContainer position="bottom-center" limit={3} autoClose={3500} hideProgressBar closeButton={false}
         transition={Slide} icon={false} newestOnTop pauseOnFocusLoss={false} />
       <Ventana abierta={Boolean(pregunta)} titulo={pregunta?.titulo || ''} alCerrar={() => cerrar(null)} chica>
         {pregunta && <Pregunta pregunta={pregunta} alResponder={cerrar} />}

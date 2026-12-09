@@ -6,14 +6,14 @@ import type { Especialidad, Fila, Horario, Medico } from '../tipos.ts';
 
 export const CAMPOS = [
   'codigo', 'titulo', 'nombre', 'apellido', 'dni', 'matricula', 'telefono', 'correo',
-  'foto', 'nota_publica', 'indicaciones', 'duracion_turno_min', 'turnos_online', 'activo',
+  'foto', 'nota_publica', 'indicaciones', 'duracion_turno_min', 'turnos_online', 'activo', 'maneja_recepcion',
 ];
 
 // Lista para el panel: datos básicos + especialidades + días que atiende
 export const listar = () =>
   consultar(
     `SELECT m.id, m.codigo, m.titulo, m.nombre, m.apellido, m.matricula, m.telefono,
-            m.duracion_turno_min, m.turnos_online, m.activo, m.usuario_id, m.foto,
+            m.duracion_turno_min, m.turnos_online, m.activo, m.usuario_id, m.foto, m.maneja_recepcion,
             COALESCE((SELECT json_agg(json_build_object('id', e.id, 'nombre', e.nombre) ORDER BY e.nombre)
                       FROM medico_especialidad me JOIN especialidades e ON e.id = me.especialidad_id
                       WHERE me.medico_id = m.id), '[]') AS especialidades,
@@ -27,6 +27,29 @@ export const listar = () =>
   );
 
 export const obtener = (id: number) => consultarUno<Medico>('SELECT * FROM medicos WHERE id = $1', [id]);
+
+// ¿Ese día el consultorio del médico lo maneja recepción? (médicos que no usan el panel)
+// Vale el cambio "solo por ese día" si lo hay; si no, cómo trabaja habitualmente.
+export async function manejaRecepcion(medicoId: number, fecha: string): Promise<boolean> {
+  const fila = await consultarUno<{ valor: boolean }>(
+    `SELECT COALESCE((SELECT d.maneja_recepcion FROM manejo_del_dia d WHERE d.medico_id = m.id AND d.fecha = $2),
+                     m.maneja_recepcion) AS valor
+     FROM medicos m WHERE m.id = $1`,
+    [medicoId, fecha],
+  );
+  return fila?.valor ?? false;
+}
+
+// Cambio "solo por ese día". Si coincide con lo habitual, se borra (no hace falta guardarlo).
+export const cambiarManejoDelDia = (medicoId: number, fecha: string, valor: boolean) =>
+  enTransaccion(async (bd) => {
+    await bd.consultar('DELETE FROM manejo_del_dia WHERE medico_id = $1 AND fecha = $2', [medicoId, fecha]);
+    await bd.consultar(
+      `INSERT INTO manejo_del_dia (medico_id, fecha, maneja_recepcion)
+       SELECT id, $2, $3 FROM medicos WHERE id = $1 AND maneja_recepcion <> $3`,
+      [medicoId, fecha, valor],
+    );
+  });
 
 // Usuario del panel del médico (para la ficha que ve el admin), o null si no tiene
 export const accesoAlPanel = (medicoId: number) =>

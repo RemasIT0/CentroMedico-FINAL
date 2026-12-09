@@ -74,10 +74,25 @@ export const PREGUNTAS: Pregunta[] = [
     id: 'no-vino-anular', para: 'recepcion',
     pregunta: '¿Qué diferencia hay entre "No vino" y "Anular"?',
     respuesta: [
-      '**No vino**: el paciente faltó. Queda registrado en su historia y se puede deshacer o darle otro día.',
-      '**Anular**: el turno se cancela y **el horario queda libre** para otra persona, tanto en recepción como en la página web.',
+      '**No vino**: el paciente faltó. Se marca **cuando ya pasó su horario** y no había llegado. Queda registrado en su historia y se puede deshacer o darle otro día.',
+      '**Anular**: el turno se cancela y **el horario queda libre** para otra persona, tanto en recepción como en la página web. Si fue un error, el cartelito de **Listo** trae un botón **Deshacer** por unos segundos.',
+      'Si el paciente **avisa antes** que no viene, usá **Anular**, así otro puede tomar ese horario.',
     ],
     siguen: ['reprogramar', 'dar-turno'],
+  },
+  {
+    id: 'medico-sin-panel', para: 'recepcion',
+    pregunta: 'Un médico no usa la computadora: ¿qué hago?',
+    respuesta: [
+      'Hay médicos que prefieren que recepción les haga pasar a los pacientes. Para ellos:',
+      ['Si es **siempre** así, el administrador lo marca en la ficha del médico: **No usa el panel**.',
+        'Si es **solo hoy**, en **Turnos** activá **Hoy lo maneja recepción** en la fila de ese médico. Mañana vuelve a lo habitual.',
+        'En cada paciente aparecen **Hacer pasar** (cuando entra al consultorio) y **Ya salió** (cuando sale).'],
+      'Así el tablero de colores y el atraso del médico siguen funcionando. En la historia del paciente esas consultas figuran como **registro en papel**.',
+      'Si ese día el médico decide usar el panel, puede llamar a sus pacientes igual: no se bloquea nada.',
+    ],
+    ir: ['/turnos', 'Ir a Turnos'],
+    siguen: ['llego', 'no-vino-anular'],
   },
   {
     id: 'fila-roja', para: 'recepcion',
