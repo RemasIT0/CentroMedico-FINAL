@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "tsc && vite build",
+    "revisar-tipos": "tsc",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -18,8 +19,12 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.4",
+    "@types/leaflet": "^1.9.23",
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^4.3.4",
     "tailwindcss": "^4.3.4",
+    "typescript": "^7.0.2",
     "vite": "^5.4.11"
   }
 }

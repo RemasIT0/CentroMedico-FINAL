@@ -1,0 +1,20 @@
+{
+  // TypeScript del servidor.
+  // Node 22 ejecuta los .ts directamente (les quita los tipos al cargarlos),
+  // así que NO hay paso de compilación: "tsc" solo REVISA los tipos
+  // (npm run revisar-tipos) y avisa los errores antes de ejecutar.
+  "compilerOptions": {
+    "target": "es2023",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "skipLibCheck": true
+  },
+  "include": ["**/*.ts"],
+  "exclude": ["node_modules"]
+}

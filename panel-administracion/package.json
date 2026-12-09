@@ -6,7 +6,8 @@
   "description": "Panel interno del Centro Médico Palacio (recepción, médicos y administración).",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "tsc && vite build",
+    "revisar-tipos": "tsc",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -18,7 +19,10 @@
     "react-toastify": "^11.2.0"
   },
   "devDependencies": {
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^4.7.0",
+    "typescript": "^7.0.2",
     "vite": "^5.4.21"
   }
 }

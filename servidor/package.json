@@ -5,11 +5,12 @@
   "type": "module",
   "description": "Backend del Centro Médico Palacio: la única parte que habla con la base de datos.",
   "scripts": {
-    "dev": "node --watch servidor.js",
-    "start": "node servidor.js",
-    "migrar": "node comandos/migrar.js",
-    "cargar-datos-iniciales": "node comandos/cargar-datos-iniciales.js",
-    "crear-usuario": "node comandos/crear-usuario.js"
+    "dev": "node --watch servidor.ts",
+    "start": "node servidor.ts",
+    "revisar-tipos": "tsc",
+    "migrar": "node comandos/migrar.ts",
+    "cargar-datos-iniciales": "node comandos/cargar-datos-iniciales.ts",
+    "crear-usuario": "node comandos/crear-usuario.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -18,5 +19,16 @@
     "express-rate-limit": "^8.7.5",
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/cookie-parser": "^1.4.10",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^22.20.7",
+    "@types/pg": "^8.23.1",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">=22.18"
   }
 }

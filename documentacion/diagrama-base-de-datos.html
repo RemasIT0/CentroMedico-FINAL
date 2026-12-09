@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<!-- =====================================================================
+     DIAGRAMA DE LA BASE DE DATOS (fuente de diagrama-base-de-datos.png)
+     ---------------------------------------------------------------------
+     Abrilo en el navegador para verlo. Cada tabla es una tarjeta; las
+     líneas se dibujan solas (script al final) desde la columna que apunta
+     a otra tabla (clave foránea) hasta la tabla a la que apunta.
+     Si se agrega una tabla: sumá su tarjeta y, si tiene relaciones,
+     una línea en la lista RELACIONES.
+     ===================================================================== -->
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>Base de datos — Centro Médico Palacio</title>
+<style>
+  :root {
+    --tinta: #14213d; --tinta-2: #4a5670; --papel: #ffffff; --fondo: #f3f5f9; --filete: #d5dbe6;
+    --acceso: #6b3fa0;   --acceso-f: #f3eefa;   /* usuarios y personal */
+    --medicos: #1f57b8;  --medicos-f: #eaf1fc;  /* médicos y su agenda */
+    --pacientes: #1d7a46; --pacientes-f: #eaf6ef; /* pacientes y sus datos */
+    --turnos: #c2410c;   --turnos-f: #fff1e8;   /* turnos y atención */
+    --control: #5b6478;  --control-f: #eef0f4;  /* calendario y control */
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; color: var(--tinta); background: var(--fondo); width: 2560px; padding: 48px 56px 56px; }
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; margin-bottom: 36px; }
+  h1 { font-size: 44px; letter-spacing: -0.5px; }
+  h1 small { display: block; font-size: 22px; font-weight: 500; color: var(--tinta-2); margin-top: 6px; letter-spacing: 0; }
+  .leyenda { display: flex; flex-direction: column; gap: 12px; align-items: flex-end; }
+  .grupos, .claves { display: flex; gap: 22px; font-size: 18px; font-weight: 600; }
+  .grupos span { display: inline-flex; align-items: center; gap: 8px; }
+  .grupos i { width: 18px; height: 18px; border-radius: 5px; display: inline-block; }
+  .claves { font-weight: 500; color: var(--tinta-2); font-size: 17px; }
+  .claves b { color: var(--tinta); }
+
+  .lienzo { position: relative; }
+  .columnas { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0 110px; position: relative; z-index: 1; }
+  .columna { display: flex; flex-direction: column; gap: 34px; }
+
+  .tabla { background: var(--papel); border: 2px solid var(--c); border-radius: 14px; overflow: hidden; box-shadow: 0 6px 18px rgba(20, 33, 61, 0.08); }
+  .tabla h2 { background: var(--c); color: #fff; font-size: 21px; padding: 11px 16px 10px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .tabla h2 small { font-size: 14px; font-weight: 500; opacity: 0.85; }
+  .tabla p.que { background: var(--f); color: var(--tinta-2); font-size: 15px; line-height: 1.35; padding: 9px 16px; border-bottom: 1px solid var(--filete); }
+  .tabla ul { list-style: none; padding: 4px 0; }
+  .tabla li { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 6px; padding: 4px 16px; font-size: 16px; line-height: 1.3; }
+  .tabla li .ic { font-size: 14px; text-align: center; }
+  .tabla li .tipo { color: #5a6479; font-size: 13.5px; font-family: ui-monospace, monospace; }
+  .tabla li.pk { font-weight: 700; }
+  .tabla li.fk .nombre::after { content: ' → ' attr(data-a); color: var(--c); font-weight: 600; font-size: 14px; }
+  .tabla li .u { font-size: 11px; font-weight: 700; color: var(--c); border: 1px solid var(--c); border-radius: 4px; padding: 0 4px; margin-left: 6px; vertical-align: 2px; }
+  .tabla .regla { font-size: 14px; line-height: 1.35; color: var(--tinta); background: #fffbe6; border-top: 1px solid #f0e2a8; padding: 8px 16px; }
+  .tabla .regla + .regla { border-top: 1px dashed #f0e2a8; }
+
+  .acceso    { --c: var(--acceso);    --f: var(--acceso-f); }
+  .medicos   { --c: var(--medicos);   --f: var(--medicos-f); }
+  .pacientes { --c: var(--pacientes); --f: var(--pacientes-f); }
+  .turnos    { --c: var(--turnos);    --f: var(--turnos-f); }
+  .control   { --c: var(--control);   --f: var(--control-f); }
+
+  svg.lineas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; overflow: visible; }
+  footer { margin-top: 34px; font-size: 17px; color: var(--tinta-2); display: flex; justify-content: space-between; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Base de datos del Centro Médico Palacio
+    <small>PostgreSQL en Supabase · 16 tablas · las líneas van de la tabla que guarda la referencia a la tabla de la que depende</small>
+  </h1>
+  <div class="leyenda">
+    <div class="grupos">
+      <span><i style="background:var(--acceso)"></i>Usuarios y personal</span>
+      <span><i style="background:var(--medicos)"></i>Médicos y agenda</span>
+      <span><i style="background:var(--pacientes)"></i>Pacientes</span>
+      <span><i style="background:var(--turnos)"></i>Turnos y atención</span>
+      <span><i style="background:var(--control)"></i>Calendario y control</span>
+    </div>
+    <div class="claves">
+      <span><b>🔑</b> clave primaria (identifica cada fila)</span>
+      <span><b>🔗 → tabla</b> clave foránea (apunta a otra tabla)</span>
+      <span><b>●──▶</b> muchos → uno</span>
+    </div>
+  </div>
+</header>
+
+<div class="lienzo">
+<div class="columnas">
+
+  <!-- ===== Columna 1: usuarios y personal ===== -->
+  <div class="columna">
+    <section class="tabla acceso" id="usuarios">
+      <h2>usuarios <small>quién entra al panel</small></h2>
+      <p class="que">Cuentas del panel. La contraseña se guarda cifrada (bcrypt), nunca en texto.</p>
+      <ul>
+        <li class="pk"><span class="ic">🔑</span><span class="nombre">id</span><span class="tipo">serial</span></li>
+        <li><span class="ic"></span><span class="nombre">usuario<span class="u">ÚNICO</span></span><span class="tipo">varchar</span></li>
+        <li><span class="ic"></span><span class="nombre">correo</span><span class="tipo">varchar</span></li>
+        <li><span class="ic"></span><span class="nombre">clave_hash</span><span class="tipo">varchar</span></li>
+        <li><span class="ic"></span><span class="nombre">rol</span><span class="tipo">admin · medico · secretaria</span></li>
+        <li><span class="ic"></span><span class="nombre">activo</span><span class="tipo">boolean</span></li>
+        <li><span class="ic"></span><span class="nombre">creado_en</span><span class="tipo">timestamptz</span></li>
+      </ul>
+    </section>
+
+    <section class="tabla acceso" id="empleados">
+      <h2>empleados <small>personal no médico</small></h2>
+      <p class="que">Secretarias, limpieza, mantenimiento… Solo las que usan el panel tienen usuario.</p>
+      <ul>
+        <li class="pk"><span class="ic">🔑</span><span class="nombre">id</span><span class="tipo">serial</span></li>
+        <li><span class="ic"></span><span class="nombre">nombre · apellido</span><span class="tipo">varchar</span></li>
+        <li><span class="ic"></span><span class="nombre">dni<span class="u">ÚNICO</span></span><span class="tipo">varchar</span></li>
+        <li><span class="ic"></span><span class="nombre">puesto</span><span class="tipo">varchar</span></li>
+        <li><span class="ic"></span><span class="nombre">telefono · correo</span><span class="tipo">varchar</span></li>
+        <li><span class="ic"></span><span class="nombre">fecha_ingreso</span><span class="tipo">date</span></li>
+        <li><span class="ic"></span><span class="nombre">activo</span><span class="tipo">boolean</span></li>
+        <li class="fk" data-fk="usuarios"><span class="ic">🔗</span><span class="nombre" data-a="usuarios">usuario_id<span class="u">ÚNICO</span></span><span class="tipo">int · opcional</span></li>
+      </ul>
+    </section>
+
+    <section class="tabla acceso" id="registro_actividad">
+      <h2>registro_actividad <small>historial de cambios</small></h2>
+      <p class="que">Cada cosa que hace un usuario (dar turno, reprogramar, editar…). Se ve en su perfil.</p>
+      <ul>
+        <li class="pk"><span class="ic">🔑</span><span class="nombre">id</span><span class="tipo">bigserial</span></li>
+        <li class="fk" data-fk="usuarios"><span class="ic">🔗</span><span class="nombre" data-a="usuarios">usuario_id</span><span class="tipo">int · vacío = web</span></li>
+        <li><span class="ic"></span><span class="nombre">accion</span><span class="tipo">crear · modificar…</span></li>
+        <li><span class="ic"></span><span class="nombre">tabla · registro_id</span><span class="tipo">sobre qué</span></li>
+        <li><span class="ic"></span><span class="nombre">detalle</span><span class="tipo">text</span></li>
+        <li><span class="ic"></span><span class="nombre">fecha</span><span class="tipo">timestamptz</span></li>
+      </ul>
+    </section>
+  </div>
+
+  <!-- ===== Columna 2: médicos ===== -->
+  <div class="columna">
+    <section class="tabla medicos" id="medicos">
+      <h2>medicos <small>ficha de cada médico</small></h2>
+      <p class="que">Lo que se muestra en la web y la duración de sus turnos. Si usa el panel, tiene usuario.</p>
+      <ul>
+        <li class="pk"><span class="ic">🔑</span><span class="nombre">id</span><span class="tipo">serial</span></li>
+        <li><span class="ic"></span><span class="nombre">codigo<span class="u">ÚNICO</span></span><span class="tipo">"gaston-palacio"</span></li>
+        <li><span class="ic"></span><span class="nombre">titulo · nombre · apellido</span><span class="tipo">varchar</span></li>
+        <li><span class="ic"></span><span class="nombre">dni<span class="u">ÚNICO</span> · matricula</span><span class="tipo">varchar</span></li>
+        <li><span class="ic"></span><span class="nombre">telefono · correo</span><span class="tipo">varchar</span></li>
+        <li><span class="ic"></span><span class="nombre">foto · nota_publica</span><span class="tipo">para la web</span></li>
+        <li><span class="ic"></span><span class="nombre">indicaciones</span><span class="tipo">text</span></li>
+        <li><span class="ic"></span><span class="nombre">duracion_turno_min</span><span class="tipo">5 a 240</span></li>
+        <li><span class="ic"></span><span class="nombre">turnos_online · activo</span><span class="tipo">boolean</span></li>
+        <li class="fk" data-fk="usuarios"><span class="ic">🔗</span><span class="nombre" data-a="usuarios">usuario_id<span class="u">ÚNICO</span></span><span class="tipo">int · opcional</span></li>
+      </ul>
+    </section>
+
+    <section class="tabla medicos" id="horarios_medico">
+      <h2>horarios_medico <small>cuándo atiende</small></h2>
+      <p class="que">Franjas semanales. Con esto y la duración se arman los cupos.</p>
+      <ul>
+        <li class="pk"><span class="ic">🔑</span><span class="nombre">id</span><span class="tipo">serial</span></li>
+        <li class="fk" data-fk="medicos"><span class="ic">🔗</span><span class="nombre" data-a="medicos">medico_id</span><span class="tipo">int</span></li>
+        <li><span class="ic"></span><span class="nombre">dia_semana</span><span class="tipo">0 dom … 6 sáb</span></li>
+        <li><span class="ic"></span><span class="nombre">hora_inicio · hora_fin</span><span class="tipo">time</span></li>
+      </ul>
+    </section>
+
+    <section class="tabla medicos" id="ausencias_medico">
+      <h2>ausencias_medico <small>vacaciones, licencias</small></h2>
+      <p class="que">Esos días no se ofrecen cupos y los turnos ya dados se marcan para avisar.</p>
+      <ul>
+        <li class="pk"><span class="ic">🔑</span><span class="nombre">id</span><span class="tipo">serial</span></li>
+        <li class="fk" data-fk="medicos"><span class="ic">🔗</span><span class="nombre" data-a="medicos">medico_id</span><span class="tipo">int</span></li>
+        <li><span class="ic"></span><span class="nombre">fecha_desde · fecha_hasta</span><span class="tipo">date</span></li>
+        <li><span class="ic"></span><span class="nombre">motivo</span><span class="tipo">varchar</span></li>
+      </ul>
+    </section>
+  </div>
+
+  <!-- ===== Columna 3: especialidades y turnos ===== -->
+  <div class="columna">
+    <section class="tabla medicos" id="especialidades">
+      <h2>especialidades</h2>
+      <p class="que">Cardiología, Pediatría, Otorrinolaringología…</p>
+      <ul>
+        <li class="pk"><span class="ic">🔑</span><span class="nombre">id</span><span class="tipo">serial</span></li>
+        <li><span class="ic"></span><span class="nombre">nombre<span class="u">ÚNICO</span></span><span class="tipo">varchar</span></li>
+      </ul>
+    </section>
+
+    <section class="tabla medicos" id="medico_especialidad">
+      <h2>medico_especialidad <small>tabla puente</small></h2>
+      <p class="que">Un médico puede tener varias especialidades y una especialidad varios médicos (muchos a muchos).</p>
+      <ul>
+        <li class="pk fk" data-fk="medicos"><span class="ic">🔑</span><span class="nombre" data-a="medicos">medico_id</span><span class="tipo">int</span></li>
+        <li class="pk fk" data-fk="especialidades"><span class="ic">🔑</span><span class="nombre" data-a="especialidades">especialidad_id</span><span class="tipo">int</span></li>
+      </ul>
+    </section>
+
+    <section class="tabla turnos" id="turnos">
+      <h2>turnos <small>el centro del sistema</small></h2>
+      <p class="que">Un paciente, con un médico, un día y una hora. Lo da recepción o el paciente desde la web.</p>
+      <ul>
+        <li class="pk"><span class="ic">🔑</span><span class="nombre">id</span><span class="tipo">serial</span></li>
+        <li class="fk" data-fk="pacientes"><span class="ic">🔗</span><span class="nombre" data-a="pacientes">paciente_id</span><span class="tipo">int</span></li>
+        <li class="fk" data-fk="medicos"><span class="ic">🔗</span><span class="nombre" data-a="medicos">medico_id</span><span class="tipo">int</span></li>
+        <li class="fk" data-fk="especialidades"><span class="ic">🔗</span><span class="nombre" data-a="especialidades">especialidad_id</span><span class="tipo">int</span></li>
+        <li><span class="ic"></span><span class="nombre">fecha · hora</span><span class="tipo">date · time</span></li>
+        <li><span class="ic"></span><span class="nombre">estado</span><span class="tipo">ver abajo</span></li>
+        <li><span class="ic"></span><span class="nombre">origen</span><span class="tipo">web · panel</span></li>
+        <li class="fk"><span class="ic">🔗</span><span class="nombre" data-a="usuarios">creado_por</span><span class="tipo">vacío = web</span></li>
+        <li><span class="ic"></span><span class="nombre">creado_en</span><span class="tipo">timestamptz</span></li>
+      </ul>
+      <p class="regla"><b>Estados:</b> pendiente → en_espera (llegó) → atendiendo → atendido · también ausente (no vino) o cancelado</p>
+      <p class="regla"><b>Un cupo, un turno:</b> la base rechaza dos turnos activos del mismo médico, día y hora (índice <i>turnos_cupo_unico</i>)</p>
+    </section>
+
+    <section class="tabla turnos" id="consultas">
+      <h2>consultas <small>historia clínica</small></h2>
+      <p class="que">Lo que registra el médico al atender. La secretaría no lo ve.</p>
+      <ul>
+        <li class="pk"><span class="ic">🔑</span><span class="nombre">id</span><span class="tipo">serial</span></li>
+        <li class="fk" data-fk="turnos"><span class="ic">🔗</span><span class="nombre" data-a="turnos">turno_id<span class="u">ÚNICO</span></span><span class="tipo">1 por turno</span></li>
+        <li class="fk"><span class="ic">🔗</span><span class="nombre" data-a="pacientes">paciente_id</span><span class="tipo">int</span></li>
+        <li class="fk"><span class="ic">🔗</span><span class="nombre" data-a="medicos">medico_id</span><span class="tipo">int</span></li>
+        <li><span class="ic"></span><span class="nombre">fecha</span><span class="tipo">timestamptz</span></li>
+        <li><span class="ic"></span><span class="nombre">motivo · diagnostico</span><span class="tipo">text</span></li>
+        <li><span class="ic"></span><span class="nombre">indicaciones · notas</span><span class="tipo">text</span></li>
+      </ul>
+    </section>
+  </div>
+
+  <!-- ===== Columna 4: pacientes ===== -->
+  <div class="columna">
+    <section class="tabla pacientes" id="pacientes">
+      <h2>pacientes</h2>
+      <p class="que">Ficha de cada paciente. El DNI no se repite: así no hay pacientes duplicados.</p>
+      <ul>
+        <li class="pk"><span class="ic">🔑</span><span class="nombre">id</span><span class="tipo">serial</span></li>
+        <li><span class="ic"></span><span class="nombre">dni<span class="u">ÚNICO</span></span><span class="tipo">varchar</span></li>
+        <li><span class="ic"></span><span class="nombre">nombre · apellido</span><span class="tipo">varchar</span></li>
+        <li><span class="ic"></span><span class="nombre">fecha_nacimiento</span><span class="tipo">date</span></li>
+        <li><span class="ic"></span><span class="nombre">sexo</span><span class="tipo">F · M · X</span></li>
+        <li><span class="ic"></span><span class="nombre">telefono · correo</span><span class="tipo">varchar</span></li>
+        <li><span class="ic"></span><span class="nombre">direccion</span><span class="tipo">varchar</span></li>
+        <li class="fk" data-fk="localidades"><span class="ic">🔗</span><span class="nombre" data-a="localidades">localidad_id</span><span class="tipo">int</span></li>
+        <li class="fk" data-fk="obras_sociales"><span class="ic">🔗</span><span class="nombre" data-a="obras_sociales">obra_social_id</span><span class="tipo">int</span></li>
+        <li><span class="ic"></span><span class="nombre">numero_afiliado</span><span class="tipo">varchar</span></li>
+        <li><span class="ic"></span><span class="nombre">creado_en</span><span class="tipo">timestamptz</span></li>
+      </ul>
+    </section>
+
+    <section class="tabla turnos" id="antecedentes">
+      <h2>antecedentes <small>historia clínica</small></h2>
+      <p class="que">Alergias, enfermedades, cirugías, medicación. La secretaría no lo ve.</p>
+      <ul>
+        <li class="pk"><span class="ic">🔑</span><span class="nombre">id</span><span class="tipo">serial</span></li>
+        <li class="fk" data-fk="pacientes"><span class="ic">🔗</span><span class="nombre" data-a="pacientes">paciente_id</span><span class="tipo">int</span></li>
+        <li><span class="ic"></span><span class="nombre">tipo</span><span class="tipo">alergia · enfermedad…</span></li>
+        <li><span class="ic"></span><span class="nombre">descripcion</span><span class="tipo">text</span></li>
+        <li class="fk"><span class="ic">🔗</span><span class="nombre" data-a="usuarios">creado_por</span><span class="tipo">int</span></li>
+        <li><span class="ic"></span><span class="nombre">creado_en</span><span class="tipo">timestamptz</span></li>
+      </ul>
+    </section>
+  </div>
+
+  <!-- ===== Columna 5: listas, calendario y control ===== -->
+  <div class="columna">
+    <section class="tabla pacientes" id="localidades">
+      <h2>localidades</h2>
+      <p class="que">Concepción, Aguilares, Monteros…</p>
+      <ul>
+        <li class="pk"><span class="ic">🔑</span><span class="nombre">id</span><span class="tipo">serial</span></li>
+        <li><span class="ic"></span><span class="nombre">nombre · provincia</span><span class="tipo">únicos juntos</span></li>
+        <li><span class="ic"></span><span class="nombre">codigo_postal</span><span class="tipo">varchar</span></li>
+      </ul>
+    </section>
+
+    <section class="tabla pacientes" id="obras_sociales">
+      <h2>obras_sociales</h2>
+      <p class="que">PAMI, OSDE, Swiss Medical… Las que ya no se atienden se desactivan, no se borran.</p>
+      <ul>
+        <li class="pk"><span class="ic">🔑</span><span class="nombre">id</span><span class="tipo">serial</span></li>
+        <li><span class="ic"></span><span class="nombre">nombre<span class="u">ÚNICO</span></span><span class="tipo">varchar</span></li>
+        <li><span class="ic"></span><span class="nombre">activa</span><span class="tipo">boolean</span></li>
+      </ul>
+    </section>
+
+    <section class="tabla control" id="feriados">
+      <h2>feriados <small>días sin atención</small></h2>
+      <p class="que">No se relaciona con otras tablas: el servidor la consulta al calcular los cupos libres.</p>
+      <ul>
+        <li class="pk"><span class="ic">🔑</span><span class="nombre">id</span><span class="tipo">serial</span></li>
+        <li><span class="ic"></span><span class="nombre">fecha<span class="u">ÚNICO</span></span><span class="tipo">date</span></li>
+        <li><span class="ic"></span><span class="nombre">nombre</span><span class="tipo">varchar</span></li>
+      </ul>
+    </section>
+
+    <section class="tabla control" id="migraciones_aplicadas">
+      <h2>migraciones_aplicadas</h2>
+      <p class="que">La usa <i>npm run migrar</i> para saber qué archivos SQL ya se aplicaron.</p>
+      <ul>
+        <li class="pk"><span class="ic">🔑</span><span class="nombre">nombre</span><span class="tipo">"003_feriados.sql"</span></li>
+        <li><span class="ic"></span><span class="nombre">aplicada_en</span><span class="tipo">timestamptz</span></li>
+      </ul>
+    </section>
+  </div>
+</div>
+<svg class="lineas" id="lineas"></svg>
+</div>
+
+<footer>
+  <span>🔒 Todas las tablas tienen <b>Row Level Security</b> activado: solo el servidor del centro puede leerlas (la API automática de Supabase queda bloqueada).</span>
+  <span>Las columnas con 🔗 sin línea (creado_por, consultas → paciente/médico) también son referencias; se omiten las líneas para que se lea mejor.</span>
+</footer>
+
+<script>
+  // Dibuja una curva desde cada fila con data-fk hasta el encabezado de la tabla destino
+  const lienzo = document.querySelector('.lienzo').getBoundingClientRect();
+  const svg = document.getElementById('lineas');
+  const NS = 'http://www.w3.org/2000/svg';
+  const caja = (el) => { const r = el.getBoundingClientRect(); return { x: r.left - lienzo.left, y: r.top - lienzo.top, w: r.width, h: r.height }; };
+  const color = (el) => getComputedStyle(el.closest('.tabla')).getPropertyValue('--c').trim()
+    || getComputedStyle(document.documentElement).getPropertyValue(`--${el.closest('.tabla').classList[1]}`).trim();
+
+  const defs = document.createElementNS(NS, 'defs'); svg.appendChild(defs);
+  const marcas = {};
+  function flecha(c) {
+    if (marcas[c]) return marcas[c];
+    const id = `f${Object.keys(marcas).length}`;
+    const m = document.createElementNS(NS, 'marker');
+    Object.entries({ id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }).forEach(([k, v]) => m.setAttribute(k, v));
+    const p = document.createElementNS(NS, 'path'); p.setAttribute('d', 'M0,0 L10,5 L0,10 z'); p.setAttribute('fill', c);
+    m.appendChild(p); defs.appendChild(m); marcas[c] = id; return id;
+  }
+
+  // Qué tablas comparten columna (para hacer el "rulo" por el costado)
+  const columnaDe = (el) => [...document.querySelectorAll('.columna')].indexOf(el.closest('.columna'));
+  // Lado por donde salen los rulos de cada columna (hacia el hueco más libre)
+  const LADO_RULO = { 0: 'izq', 1: 'izq', 2: 'der', 3: 'der', 4: 'der' };
+
+  document.querySelectorAll('li[data-fk]').forEach((fila) => {
+    const destino = document.getElementById(fila.dataset.fk);
+    const c = color(fila);
+    const a = caja(fila); const t = caja(destino); const titulo = caja(destino.querySelector('h2'));
+    const y1 = a.y + a.h / 2; const y2 = titulo.y + titulo.h / 2;
+    const tablaA = caja(fila.closest('.tabla'));
+    let d;
+    if (columnaDe(fila) === columnaDe(destino)) {
+      const izq = LADO_RULO[columnaDe(fila)] === 'izq';
+      const x1 = izq ? tablaA.x : tablaA.x + tablaA.w; const x2 = izq ? t.x : t.x + t.w;
+      const sal = izq ? -46 : 46;
+      d = `M${x1},${y1} C${x1 + sal},${y1} ${x2 + sal},${y2} ${x2},${y2}`;
+    } else if (t.x > tablaA.x) {
+      const x1 = tablaA.x + tablaA.w; const x2 = t.x;
+      const m = (x2 - x1) / 2;
+      d = `M${x1},${y1} C${x1 + m},${y1} ${x2 - m},${y2} ${x2},${y2}`;
+    } else {
+      const x1 = tablaA.x; const x2 = t.x + t.w;
+      const m = (x1 - x2) / 2;
+      d = `M${x1},${y1} C${x1 - m},${y1} ${x2 + m},${y2} ${x2},${y2}`;
+    }
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', d); p.setAttribute('fill', 'none'); p.setAttribute('stroke', c);
+    p.setAttribute('stroke-width', '2.6'); p.setAttribute('stroke-opacity', '0.85');
+    p.setAttribute('marker-end', `url(#${flecha(c)})`);
+    svg.appendChild(p);
+    // Punto en el origen (el lado "muchos")
+    const punto = document.createElementNS(NS, 'circle');
+    const inicio = d.match(/^M([\d.]+),([\d.]+)/);
+    punto.setAttribute('cx', inicio[1]); punto.setAttribute('cy', inicio[2]); punto.setAttribute('r', 5.5); punto.setAttribute('fill', c);
+    svg.appendChild(punto);
+  });
+  document.body.dataset.listo = 'si';
+</script>
+</body>
+</html>

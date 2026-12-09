@@ -32,6 +32,9 @@
   --rojo-fondo: #fdf0ef;
   --verde: #1d6b3a;
   --verde-fondo: #edf7f0;
+  --azul: #1f57b8;           /* tablero del consultorio: ya atendido */
+  --azul-fondo: #eaf1fc;
+  --borde-azul: #bcd0f2;
 
   /* Usos de esos colores (el modo oscuro cambia estos sin tocar el resto) */
   --acento: var(--membrete);           /* horas, bordes fuertes, pestaña activa */
@@ -84,6 +87,9 @@
   --rojo-fondo: #3a2220;
   --verde: #8fd6a8;
   --verde-fondo: #1d2c22;
+  --azul: #9fc1ff;
+  --azul-fondo: #1e2a3f;
+  --borde-azul: #34507f;
 
   --acento: #8db1f5;
   --enlace: #9fc1ff;
@@ -155,7 +161,12 @@ h3 { font-size: 1.05rem; font-weight: 700; }
   color: var(--barra-tenue); text-decoration: none; font-weight: 500;
   padding: 10px 14px; border-radius: 8px; white-space: nowrap;
   transition: background 0.15s, color 0.15s;
+  display: inline-flex; align-items: center; gap: 8px;
 }
+.navegacion a .bi { font-size: 1.05rem; opacity: 0.85; }
+.navegacion a.active .bi { opacity: 1; }
+/* En pantallas medianas el menú del admin (7 secciones) no entra: quedan solo los textos */
+@media (min-width: 901px) and (max-width: 1280px) { .navegacion a .bi { display: none; } }
 .navegacion a:hover { background: var(--barra-hover); color: var(--barra-texto); }
 .navegacion a.active { background: var(--papel); color: var(--acento); font-weight: 700; }
 .navegacion a:focus-visible, .usuario-boton:focus-visible { outline-color: var(--barra-texto); }
@@ -171,7 +182,7 @@ h3 { font-size: 1.05rem; font-weight: 700; }
 .usuario-menu {
   position: absolute; right: 0; top: calc(100% + 8px); background: var(--papel); color: var(--tinta);
   border: 1px solid var(--filete); border-radius: var(--radio); box-shadow: var(--sombra);
-  min-width: 230px; padding: 6px; display: grid;
+  min-width: 230px; padding: 6px; display: grid; z-index: 30;
 }
 .usuario-menu a, .usuario-menu button {
   display: flex; gap: 10px; align-items: center; padding: 11px 12px; border-radius: 8px;
@@ -187,7 +198,8 @@ h3 { font-size: 1.05rem; font-weight: 700; }
 }
 /* En el celular la barra no queda fija: así no tapa media pantalla */
 @media (max-width: 600px) {
-  .membrete { position: static; }
+  /* No queda fija, pero sigue por encima de la página: así su menú no queda tapado */
+  .membrete { position: relative; }
   .membrete-fila { min-height: 0; padding-top: 10px; }
   .marca { font-size: 1.05rem; }
 }
@@ -292,6 +304,8 @@ textarea.entrada { min-height: 96px; resize: vertical; line-height: 1.45; }
   border: 1.5px dashed var(--filete); border-radius: var(--radio);
 }
 .vacio .bi { font-size: 2rem; display: block; margin-bottom: 8px; color: var(--tinta-3); }
+/* Botones con texto largo dentro de un aviso vacío ("Ir al próximo día con turnos…"): en el celular, el texto baja de renglón */
+.vacio .boton { white-space: normal; max-width: 100%; text-align: center; padding: 8px 18px; }
 
 .cargando { padding: 32px; color: var(--tinta-3); display: flex; gap: 10px; align-items: center; }
 .cargando::before {
@@ -486,6 +500,99 @@ button.renglon:hover { background: var(--papel); }
   .turno-fila .acciones-fila { grid-column: 1 / -1; justify-content: flex-start; flex-wrap: wrap; }
 }
 
+/* Tira de días: dos semanas con cuántos turnos hay cada día */
+.tira-dias {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 10px; margin-bottom: 22px;
+}
+.tira-dias-lista { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)) 14px repeat(7, minmax(0, 1fr)); gap: 6px; }
+.tira-dias-lista > :nth-child(8) { grid-column: 9; } /* separa las dos semanas */
+.tira-dias-resumen { grid-column: 2; margin: 0; font-size: 0.85rem; }
+.tira-dia {
+  display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px 7px; min-height: 76px;
+  border: 1px solid var(--filete); border-radius: 8px; background: var(--papel); color: var(--tinta); cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.tira-dia:hover { border-color: var(--tinta-3); background: var(--papel-2); }
+.tira-dia-semana { font-size: 0.78rem; color: var(--tinta-3); text-transform: capitalize; }
+.tira-dia-numero { font-size: 1.15rem; font-weight: 700; line-height: 1.2; }
+.tira-dia-numero small { font-size: 0.72rem; font-weight: 500; color: var(--tinta-3); }
+.tira-dia-cuenta { position: relative; font-size: 0.95rem; font-weight: 800; color: var(--acento); min-height: 1.3em; }
+.tira-dia.sin-turnos .tira-dia-cuenta { color: var(--tinta-3); font-weight: 500; }
+.tira-dia.con-turnos { border-color: var(--borde-campo); }
+.tira-dia.pasado:not([aria-pressed='true']) { background: var(--papel-2); }
+.tira-dia.pasado:not([aria-pressed='true']) .tira-dia-numero { color: var(--tinta-2); }
+.tira-dia.es-hoy { box-shadow: inset 0 -3px 0 var(--acento); }
+.tira-dia.es-hoy .tira-dia-semana { color: var(--acento); font-weight: 700; }
+.tira-dia.es-feriado .tira-dia-cuenta .bi { color: var(--sello); }
+.tira-alerta { position: absolute; top: -2px; right: -14px; font-size: 0.7rem; color: var(--rojo); }
+.tira-dia[aria-pressed='true'] { background: var(--boton); border-color: var(--boton); box-shadow: none; }
+.tira-dia[aria-pressed='true'] > span, .tira-dia[aria-pressed='true'] small { color: var(--boton-texto); }
+@media (max-width: 900px) {
+  .tira-dias-lista { display: flex; overflow-x: auto; padding-bottom: 4px; }
+  .tira-dia { flex: 0 0 58px; }
+  .ritmo { white-space: normal; }
+}
+
+/* Ritmo del médico hoy: en consulta, al día o atrasado */
+.ritmos { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.ritmo {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid;
+  font-size: 0.85rem; font-weight: 700; white-space: nowrap;
+}
+.resumen .ritmo { margin-left: 10px; vertical-align: 1px; }
+.ritmo-consulta { color: var(--sello); background: var(--sello-fondo); border-color: var(--borde-sello); }
+.ritmo-al-dia { color: var(--verde); background: var(--verde-fondo); border-color: var(--borde-ok); }
+.ritmo-atrasado { color: var(--rojo); background: var(--rojo-fondo); border-color: var(--borde-error); }
+.turno-fila small.estimada { color: var(--rojo); font-weight: 700; }
+.tiempo-consulta { margin: 0 0 14px; color: var(--tinta-2); }
+.tiempo-consulta.pasado-de-tiempo { color: var(--rojo); padding: 8px 12px; border-radius: 8px; background: var(--rojo-fondo); border: 1px solid var(--borde-error); }
+.duracion-real { margin-bottom: 12px; color: var(--tinta-2); }
+.duracion-real.a-revisar { padding: 8px 12px; border-radius: 8px; background: var(--sello-fondo); border: 1px solid var(--borde-sello); color: var(--tinta); }
+
+/* Dar turno: días con cupos libres */
+.dias-libres { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; margin: 6px 0 8px; }
+.dia-libre {
+  display: flex; flex-direction: column; align-items: center; padding: 7px 4px 8px; border-radius: 8px;
+  border: 1.5px solid var(--borde-campo); background: var(--papel); color: var(--tinta); cursor: pointer; font-variant-numeric: tabular-nums;
+}
+.dia-libre:hover { border-color: var(--acento); background: var(--papel-3); }
+.dia-libre-semana { font-size: 0.8rem; color: var(--tinta-3); text-transform: capitalize; }
+.dia-libre-numero { font-size: 1.35rem; font-weight: 800; line-height: 1.15; }
+.dia-libre-mes { font-size: 0.78rem; color: var(--tinta-3); }
+.dia-libre small { margin-top: 2px; font-size: 0.78rem; font-weight: 700; color: var(--verde); }
+.dia-libre[aria-pressed='true'] { background: var(--boton); border-color: var(--boton); }
+.dia-libre[aria-pressed='true'] > * { color: var(--boton-texto); }
+.horarios-del-dia { margin-top: 14px; }
+.horarios-del-dia h4 { font-size: 1.05rem; margin-bottom: 8px; }
+
+.bloqueado { color: var(--rojo); font-weight: 700; }
+
+/* Tablero del consultorio (recepción, HOY): verde en consulta, rojo esperando, azul ya atendido */
+.tablero { margin-bottom: 26px; }
+.tablero-cabeza { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin-bottom: 10px; }
+.tablero-cabeza h2 { font-size: 1.2rem; }
+.leyenda { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.85rem; color: var(--tinta-2); }
+.leyenda span { display: inline-flex; align-items: center; gap: 6px; }
+.leyenda i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.tablero-medicos { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.tablero-medico { border: 1px solid var(--filete); border-radius: var(--radio); padding: 12px 14px; background: var(--papel); }
+.tablero-medico h3 { font-size: 1rem; margin-bottom: 2px; }
+.tablero-estado { font-size: 0.88rem; color: var(--tinta-2); margin-bottom: 10px; }
+.tablero-estado.libre { color: var(--rojo); font-weight: 700; }
+.tablero-pacientes { display: flex; flex-wrap: wrap; gap: 6px; }
+.paciente-chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 6px; border: 1px solid;
+  font-size: 0.86rem; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.paciente-chip b { font-weight: 800; }
+.chip-consulta, .leyenda .chip-consulta { color: var(--verde); background: var(--verde-fondo); border-color: var(--borde-ok); }
+.chip-espera, .leyenda .chip-espera { color: var(--rojo); background: var(--rojo-fondo); border-color: var(--borde-error); }
+.chip-atendido, .leyenda .chip-atendido { color: var(--azul); background: var(--azul-fondo); border-color: var(--borde-azul); }
+.leyenda .chip-consulta { background: var(--verde); } .leyenda .chip-espera { background: var(--rojo); } .leyenda .chip-atendido { background: var(--azul); }
+.paciente-chip.chip-consulta { border-width: 2px; }
+.tablero-por-llegar { font-size: 0.82rem; color: var(--tinta-3); margin-top: 8px; }
+.tablero-vacio { font-size: 0.9rem; color: var(--tinta-2); margin: 4px 0 0; }
+
 .cupos { display: flex; flex-wrap: wrap; gap: 8px; }
 .cupo {
   min-height: 44px; min-width: 76px; border-radius: 8px; border: 1.5px solid var(--borde-campo);
@@ -604,6 +711,10 @@ button.renglon:hover { background: var(--papel); }
 .Toastify__toast.nota-error { background: var(--rojo-fondo); border-color: var(--borde-error); color: var(--rojo); font-weight: 700; }
 .nota-error .bi { font-size: 1.2rem; }
 @media (prefers-reduced-motion: reduce) { .sello-listo { animation: none; } }
+/* Aviso del consultorio: el médico terminó con un paciente */
+.Toastify__toast.nota-consultorio { border: 2px solid var(--verde); background: var(--verde-fondo); }
+.nota-consultorio .nota > .bi { font-size: 1.6rem; color: var(--verde); }
+.nota-consultorio strong { display: block; color: var(--tinta); }
 @media (max-width: 600px) {
   .Toastify__toast-container--bottom-right { right: 12px; left: 12px; bottom: 12px; width: auto; }
 }
@@ -669,3 +780,151 @@ button.renglon:hover { background: var(--papel); }
 .feriado-nombre small { display: block; font-weight: 400; color: var(--tinta-3); font-size: 0.88rem; }
 .feriados li.pasado .feriado-fecha, .feriados li.pasado .feriado-nombre { color: var(--tinta-3); }
 .turnos-afectados a { color: inherit; }
+
+/* ---------------------------------------------------------------------
+   ACCESO AL PANEL (Empleados y ficha del médico)
+   --------------------------------------------------------------------- */
+.acceso-panel { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.acceso-panel a { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.acceso-panel a:hover { text-decoration: underline; }
+.acceso-si { color: var(--verde); }
+.acceso-bloqueado { color: var(--rojo); }
+.acceso-no { display: inline-flex; align-items: center; gap: 6px; color: var(--tinta-3); }
+.acceso-panel.compacto .boton { padding-block: 4px; }
+
+/* Íconos en los títulos de sección (fichas, agenda, historial) */
+h2 > .bi { color: var(--acento); margin-right: 10px; font-size: 0.9em; }
+
+
+/* ---------------------------------------------------------------------
+   ASISTENTE (chat de ayuda con preguntas predefinidas)
+   Botón "Ayuda" fijo abajo a la derecha y una ventanita con el membrete
+   del centro arriba. Respuestas del asistente sobre papel; las preguntas
+   elegidas, en el azul de los botones.
+   --------------------------------------------------------------------- */
+.pagina { padding-bottom: 120px; }   /* que el botón "Ayuda" no tape lo último de la página */
+.Toastify__toast-container--bottom-right { bottom: 92px; }   /* los avisos, por encima del botón */
+
+.asistente-lanzador {
+  position: fixed; right: 24px; bottom: 24px; z-index: 40;
+  display: inline-flex; align-items: center; gap: 10px;
+  min-height: 56px; padding: 0 24px 0 20px; border-radius: 999px;
+  background: var(--boton); color: var(--boton-texto); border: 0;
+  font: 700 1rem var(--fuente); cursor: pointer;
+  box-shadow: var(--sombra), 0 0 0 4px var(--papel);
+  transition: background 0.15s, transform 0.1s;
+}
+.asistente-lanzador .bi { font-size: 1.3rem; }
+.asistente-lanzador:hover { background: var(--boton-hover); }
+.asistente-lanzador:active { transform: translateY(1px); }
+.asistente-lanzador:focus-visible { outline: 3px solid var(--acento); outline-offset: 4px; }
+
+.asistente {
+  position: fixed; right: 24px; bottom: 96px; z-index: 40;
+  width: min(430px, calc(100vw - 48px)); height: min(700px, calc(100vh - 120px));
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--papel); border: 1px solid var(--filete); border-radius: 14px;
+  box-shadow: var(--sombra-ventana);
+  animation: asistente-abre 0.18s ease-out;
+}
+@keyframes asistente-abre { from { opacity: 0; transform: translateY(12px); } }
+
+/* Cabecera: el mismo membrete azul con su filete de 4px */
+.asistente-cabecera {
+  display: flex; align-items: center; gap: 12px; padding: 14px 12px 14px 16px;
+  background: var(--barra); color: var(--barra-texto); border-bottom: 4px solid var(--barra-borde);
+}
+.asistente-logo { width: 40px; height: 40px; border-radius: 8px; flex: none; background: #fff; }
+.asistente-quien { flex: 1; min-width: 0; }
+.asistente-quien h2 { font-size: 1.05rem; line-height: 1.2; color: var(--barra-texto); margin: 0; white-space: nowrap; }
+.asistente-quien p { font-size: 0.8rem; color: var(--barra-tenue); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.asistente-accion {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px;
+  background: none; color: var(--barra-texto); border: 1px solid transparent; border-radius: 8px;
+  font: 600 0.85rem var(--fuente); cursor: pointer;
+}
+.asistente-accion:hover:not(:disabled) { background: var(--barra-hover); border-color: rgba(255, 255, 255, 0.18); }
+.asistente-accion:disabled { opacity: 0.45; cursor: default; }
+.asistente-accion:focus-visible { outline: 2px solid var(--barra-texto); outline-offset: 1px; }
+.asistente-cerrar { padding: 0 10px; font-size: 1rem; }
+
+/* Conversación */
+.asistente-mensajes {
+  flex: 1; overflow-y: auto; padding: 18px 16px 8px;
+  display: flex; flex-direction: column; gap: 10px;
+  background: var(--papel-2); overscroll-behavior: contain;
+}
+.burbuja {
+  max-width: 88%; padding: 11px 15px; font-size: 0.92rem; line-height: 1.45;
+  animation: burbuja-entra 0.16s ease-out;
+}
+@keyframes burbuja-entra { from { opacity: 0; transform: translateY(6px); } }
+.burbuja-asistente {
+  align-self: flex-start; background: var(--papel); color: var(--tinta);
+  border: 1px solid var(--filete); border-radius: 4px 14px 14px 14px;
+}
+.burbuja-asistente p + p, .burbuja-asistente ol + p, .burbuja-asistente p + ol { margin-top: 8px; }
+.burbuja-asistente ol { padding-left: 22px; display: grid; gap: 4px; }
+.burbuja-asistente li::marker { color: var(--acento); font-weight: 700; }
+.burbuja-asistente b { color: var(--tinta); }
+.burbuja-usuario {
+  align-self: flex-end; background: var(--boton); color: var(--boton-texto);
+  border-radius: 14px 4px 14px 14px; font-weight: 600;
+}
+.asistente-ir {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 10px;
+  padding: 6px 12px; min-height: 36px; border-radius: 8px;
+  background: var(--papel-3); color: var(--enlace); border: 1px solid var(--filete);
+  font: 700 0.85rem var(--fuente); cursor: pointer;
+}
+.asistente-ir:hover { border-color: var(--enlace); }
+
+/* "Escribiendo…": tres puntos */
+.burbuja-escribiendo { display: inline-flex; gap: 5px; padding: 15px 16px; }
+.burbuja-escribiendo span {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--tinta-3);
+  animation: puntito 1s infinite ease-in-out;
+}
+.burbuja-escribiendo span:nth-child(2) { animation-delay: 0.15s; }
+.burbuja-escribiendo span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes puntito { 0%, 80%, 100% { opacity: 0.3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+
+/* Preguntas para elegir (no se escribe) */
+.asistente-pie {
+  border-top: 1px solid var(--filete); background: var(--papel);
+  padding: 12px 16px 14px; max-height: 42%; overflow-y: auto;
+}
+.asistente-pie-titulo {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;
+  font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tinta-3);
+}
+.asistente-opciones { display: flex; flex-wrap: wrap; gap: 6px; }
+.asistente-opciones button {
+  padding: 6px 13px; min-height: 36px; border-radius: 999px; text-align: left;
+  background: var(--papel); color: var(--enlace); border: 1px solid var(--borde-campo);
+  font: 600 0.85rem/1.3 var(--fuente); cursor: pointer; transition: background 0.12s, border-color 0.12s;
+}
+.asistente-opciones button:hover:not(:disabled) { background: var(--papel-3); border-color: var(--enlace); }
+.asistente-opciones button:disabled { opacity: 0.5; cursor: default; }
+.asistente-opciones button:focus-visible, .asistente-volver:focus-visible, .asistente-ir:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.asistente-opciones .asistente-ver-todas { color: var(--tinta-2); border-style: dashed; display: inline-flex; align-items: center; gap: 6px; }
+.asistente-grupo + .asistente-grupo { margin-top: 12px; }
+.asistente-grupo h3 { font-size: 0.85rem; color: var(--tinta-2); margin-bottom: 6px; }
+.asistente-volver {
+  display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 4px 6px;
+  color: var(--enlace); font: 700 0.75rem var(--fuente); letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer; border-radius: 6px;
+}
+
+/* Celular: la ayuda ocupa toda la pantalla y el botón queda solo con el ícono */
+@media (max-width: 700px) {
+  .asistente-lanzador { right: 14px; bottom: 14px; width: 56px; padding: 0; justify-content: center; }
+  .asistente-lanzador span { display: none; }
+  .asistente-lanzador.abierto { display: none; }
+  .asistente { inset: 0; width: auto; height: auto; border-radius: 0; border: 0; }
+  .asistente-del { display: none; }
+  .Toastify__toast-container--bottom-right { bottom: 82px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .asistente, .burbuja { animation: none; }
+  .burbuja-escribiendo span { animation: none; opacity: 0.6; }
+}

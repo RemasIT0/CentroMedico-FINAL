@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<!-- =====================================================================
+     DIAGRAMA DE CONEXIÓN (fuente de diagrama-conexion.png)
+     Cómo viaja un pedido: navegador -> servidor -> Supabase, y de vuelta.
+     ===================================================================== -->
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>Cómo se conecta el sistema con Supabase</title>
+<style>
+  :root {
+    --tinta: #14213d; --tinta-2: #4a5670; --fondo: #f3f5f9; --papel: #fff; --filete: #d5dbe6;
+    --front: #1f57b8; --front-f: #eaf1fc;
+    --back: #1d7a46;  --back-f: #eaf6ef;
+    --bd: #3ecf8e;    --bd-o: #11845b; --bd-f: #e9faf2;
+    --seg: #c2410c;   --seg-f: #fff1e8;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; color: var(--tinta); background: var(--fondo); width: 2200px; padding: 48px 56px; }
+  h1 { font-size: 42px; letter-spacing: -0.5px; }
+  h1 small { display: block; font-size: 21px; font-weight: 500; color: var(--tinta-2); margin-top: 6px; letter-spacing: 0; }
+
+  .flujo { display: grid; grid-template-columns: 1fr 170px 1.15fr 170px 1fr; align-items: stretch; margin-top: 40px; }
+  .bloque { background: var(--papel); border: 2px solid var(--c); border-radius: 16px; overflow: hidden; box-shadow: 0 6px 18px rgba(20, 33, 61, 0.08); display: flex; flex-direction: column; }
+  .bloque > h2 { background: var(--c); color: #fff; font-size: 25px; padding: 14px 20px; display: flex; align-items: center; gap: 12px; }
+  .bloque > h2 .num { background: rgba(255,255,255,0.22); border-radius: 50%; width: 34px; height: 34px; display: grid; place-items: center; font-size: 19px; }
+  .bloque > .sub { background: var(--f); color: var(--tinta-2); font-size: 16px; padding: 10px 20px; border-bottom: 1px solid var(--filete); }
+  .cuerpo { padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 14px; flex: 1; }
+  .caja { border: 1px solid var(--filete); border-radius: 10px; padding: 12px 14px; background: #fbfcfe; }
+  .caja h3 { font-size: 18px; margin-bottom: 4px; display: flex; justify-content: space-between; gap: 10px; }
+  .caja h3 code { font-size: 14px; font-weight: 500; color: var(--c); }
+  .caja p { font-size: 15.5px; line-height: 1.4; color: var(--tinta-2); }
+  .caja.fuerte { border: 2px solid var(--c); background: var(--f); }
+  code { font-family: ui-monospace, monospace; font-size: 0.92em; }
+
+  .front { --c: var(--front); --f: var(--front-f); }
+  .back  { --c: var(--back);  --f: var(--back-f); }
+  .bd    { --c: var(--bd-o);  --f: var(--bd-f); }
+
+  .tabla-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tabla-chips span { font-family: ui-monospace, monospace; font-size: 13.5px; background: #fff; border: 1px solid #b7e4cf; color: #0e6b4a; padding: 3px 8px; border-radius: 6px; }
+
+  /* Flechas entre bloques */
+  .paso { display: flex; flex-direction: column; justify-content: center; gap: 30px; padding: 0 12px; }
+  .ida, .vuelta { position: relative; text-align: center; font-size: 14.5px; line-height: 1.35; color: var(--tinta); }
+  .ida::before, .vuelta::before { content: ''; display: block; height: 4px; border-radius: 2px; margin: 0 4px 8px; }
+  .ida::before { background: linear-gradient(90deg, var(--front), var(--back)); }
+  .vuelta::before { background: linear-gradient(90deg, var(--back), var(--front)); }
+  .ida::after, .vuelta::after { content: ''; position: absolute; top: -6px; border: 8px solid transparent; }
+  .ida::after { right: -6px; border-left: 12px solid var(--back); }
+  .vuelta::after { left: -6px; border-right: 12px solid var(--front); }
+  .paso.bd-lado .ida::before { background: linear-gradient(90deg, var(--back), var(--bd-o)); }
+  .paso.bd-lado .ida::after { border-left-color: var(--bd-o); }
+  .paso.bd-lado .vuelta::before { background: linear-gradient(90deg, var(--bd-o), var(--back)); }
+  .paso.bd-lado .vuelta::after { border-right-color: var(--back); }
+  .ida b, .vuelta b { display: block; font-size: 15.5px; }
+
+  .seguridad { margin-top: 34px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+  .seguridad div { background: var(--seg-f); border: 1px solid #f3c9ad; border-radius: 10px; padding: 12px 16px; font-size: 15.5px; line-height: 1.4; }
+  .seguridad b { color: var(--seg); display: block; font-size: 17px; margin-bottom: 2px; }
+
+  .entornos { margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .entornos div { background: var(--papel); border: 1px solid var(--filete); border-radius: 10px; padding: 12px 16px; font-size: 15.5px; line-height: 1.45; }
+  .entornos b { font-size: 17px; }
+</style>
+</head>
+<body>
+<h1>Cómo se conecta el sistema con Supabase
+  <small>El navegador nunca habla con la base de datos: todo pasa por el servidor del centro, que decide quién puede ver y cambiar qué.</small>
+</h1>
+
+<div class="flujo">
+  <!-- 1. Navegador -->
+  <section class="bloque front">
+    <h2><span class="num">1</span> Frontend · el navegador</h2>
+    <p class="sub">Lo que ve la gente. React + Vite.</p>
+    <div class="cuerpo">
+      <div class="caja">
+        <h3>Página pública <code>pagina-publica/</code></h3>
+        <p>Pacientes: ver médicos y sacar turno con su DNI. Sin usuario.</p>
+        <p style="margin-top:6px">Habla con <code>/api/publico/…</code> desde <code>src/api/turnos.ts</code></p>
+      </div>
+      <div class="caja">
+        <h3>Panel de administración <code>panel-administracion/</code></h3>
+        <p>Admin, médicos y secretaría, con usuario y contraseña.</p>
+        <p style="margin-top:6px">Habla con <code>/api/…</code> desde <code>src/servicios/api.ts</code></p>
+      </div>
+      <div class="caja fuerte">
+        <h3>Ejemplo: dar un turno</h3>
+        <p><code>api.post('/turnos', { paciente_id: 3, medico_id: 1, fecha: '2026-12-10', hora: '16:00' })</code></p>
+        <p style="margin-top:6px">La sesión viaja sola en una cookie segura.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="paso">
+    <div class="ida"><b>Pedido HTTP</b>fetch · JSON<br/>POST /api/turnos<br/>+ cookie de sesión</div>
+    <div class="vuelta"><b>Respuesta</b>JSON<br/>201 creado · o un error<br/>con mensaje en español</div>
+  </div>
+
+  <!-- 2. Servidor -->
+  <section class="bloque back">
+    <h2><span class="num">2</span> Backend · el servidor <code style="font-size:17px;opacity:.85">servidor/</code></h2>
+    <p class="sub">Node.js + Express. Es el único que conoce la contraseña de la base.</p>
+    <div class="cuerpo">
+      <div class="caja">
+        <h3>servidor.ts <code>la puerta de entrada</code></h3>
+        <p>Recibe el pedido y lo manda a la ruta que corresponde (<code>/api/turnos</code> → <code>rutas/turnos.ts</code>).</p>
+      </div>
+      <div class="caja">
+        <h3>seguridad/sesion.ts <code>¿quién es?</code></h3>
+        <p>Lee la cookie (JWT firmado) y averigua el usuario y su rol. Sin sesión → 401. Rol sin permiso → 403.</p>
+      </div>
+      <div class="caja">
+        <h3>rutas/ + logica/ <code>¿se puede?</code></h3>
+        <p>Valida los datos y aplica las reglas: cupo libre, no es feriado, el médico atiende ese día…</p>
+      </div>
+      <div class="caja">
+        <h3>consultas-bd/ <code>el SQL</code></h3>
+        <p>Un archivo por tema. Los valores van aparte (<code>$1, $2</code>): no hay inyección SQL.</p>
+      </div>
+      <div class="caja fuerte">
+        <h3>conexion-bd.ts <code>la conexión</code></h3>
+        <p>Abre un grupo de hasta 10 conexiones (<code>pg.Pool</code>) con la dirección de <code>servidor/.env</code>, cifrada con SSL.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="paso bd-lado">
+    <div class="ida"><b>Consulta SQL</b>protocolo PostgreSQL<br/>cifrado (SSL)<br/>INSERT INTO turnos …</div>
+    <div class="vuelta"><b>Filas</b>el turno guardado<br/>o el rechazo de la base<br/>(cupo ya tomado)</div>
+  </div>
+
+  <!-- 3. Supabase -->
+  <section class="bloque bd">
+    <h2><span class="num">3</span> Base de datos · Supabase</h2>
+    <p class="sub">PostgreSQL en la nube. Guarda todo y garantiza las reglas finales.</p>
+    <div class="cuerpo">
+      <div class="caja">
+        <h3>16 tablas</h3>
+        <div class="tabla-chips">
+          <span>turnos</span><span>pacientes</span><span>medicos</span><span>consultas</span><span>antecedentes</span><span>usuarios</span><span>empleados</span><span>horarios_medico</span><span>ausencias_medico</span><span>feriados</span><span>especialidades</span><span>medico_especialidad</span><span>obras_sociales</span><span>localidades</span><span>registro_actividad</span><span>migraciones_aplicadas</span>
+        </div>
+      </div>
+      <div class="caja">
+        <h3>Reglas dentro de la base</h3>
+        <p>DNI único, un turno por cupo (<code>turnos_cupo_unico</code>), estados válidos, una consulta por turno. Si dos personas reservan a la vez, la base acepta solo una.</p>
+      </div>
+      <div class="caja fuerte">
+        <h3>Row Level Security activado</h3>
+        <p>Supabase trae una API automática para cada tabla. Con RLS activo y sin reglas, esa API queda <b>bloqueada</b>: a los datos solo se llega por nuestro servidor.</p>
+      </div>
+      <div class="caja">
+        <h3>Cómo se arma <code>base-de-datos/</code></h3>
+        <p><code>migraciones/</code> crea y cambia las tablas (<code>npm run migrar</code>). <code>datos-iniciales/</code> carga especialidades, obras sociales, médicos y pacientes de ejemplo.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="seguridad">
+  <div><b>La contraseña de la base</b>Está solo en <code>servidor/.env</code>. No se sube a GitHub ni llega al navegador.</div>
+  <div><b>Las contraseñas de los usuarios</b>Se guardan cifradas con bcrypt. Ni el admin puede leerlas.</div>
+  <div><b>La sesión</b>Cookie httpOnly firmada: JavaScript no la puede leer y vence a las 10 horas.</div>
+  <div><b>Los permisos</b>Se controlan en el servidor, no en la pantalla: esconder un botón no alcanza.</div>
+</div>
+
+<div class="entornos">
+  <div><b>En desarrollo</b> (<code>npm run dev</code>): tres programas. Página pública en el puerto 5175, panel en el 5174 y servidor en el 3000. Vite reenvía todo lo que empieza con <code>/api</code> al 3000 (<code>vite.config.ts</code> → <code>proxy</code>).</div>
+  <div><b>Publicado</b>: un solo servidor (el 3000) entrega todo: la página pública en <code>/</code>, el panel en <code>/administracion</code> y los datos en <code>/api</code>. Por eso las direcciones son relativas y no cambian.</div>
+</div>
+<script>document.body.dataset.listo = 'si';</script>
+</body>
+</html>

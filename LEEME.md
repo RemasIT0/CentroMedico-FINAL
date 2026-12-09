@@ -10,6 +10,7 @@ Página web pública (los pacientes sacan turno) + panel de administración
 | `pagina-publica/` | La página web del centro (React). Inicio y asistente para sacar turnos. |
 | `panel-administracion/` | El sistema interno (React). Agenda del médico, turnos del día, pacientes, médicos, etc. |
 | `servidor/` | El backend (Node + Express). **Es lo único que habla con la base de datos** y decide quién puede ver qué. |
+| `documentacion/` | Diagrama de la base de datos y explicación de cómo se conecta todo con Supabase (`CONEXION-CON-SUPABASE.md`). |
 | `base-de-datos/migraciones/` | Archivos SQL que crean las tablas, en orden (001, 002...). |
 | `base-de-datos/datos-iniciales/` | Especialidades, localidades, obras sociales y médicos con sus horarios. |
 
@@ -24,24 +25,32 @@ Página web pública (los pacientes sacan turno) + panel de administración
                 PostgreSQL (hoy Supabase)
 ```
 
+## TypeScript
+
+Las tres partes están escritas en **TypeScript** (`.ts` y `.tsx`): es JavaScript con tipos. Los tipos avisan antes de ejecutar si, por ejemplo, se escribe `turno.medicoId` en vez de `turno.medico_id`.
+
+- **Servidor**: Node 22 ejecuta los `.ts` directamente (no hay paso de compilación). Los tipos de los datos de la base están en `servidor/tipos.ts`.
+- **Panel y página pública**: Vite compila los `.ts`/`.tsx`. Los tipos de lo que manda el servidor están en `panel-administracion/src/tipos.ts` y `pagina-publica/src/api/turnos.ts`.
+- En cada carpeta, `npm run revisar-tipos` revisa los tipos sin ejecutar nada. `npm run build` también los revisa antes de compilar.
+
 ## Archivos importantes para entender el sistema
 
 **Conexión con la base de datos**
-- `servidor/conexion-bd.js`: el único lugar donde se abre la conexión.
+- `servidor/conexion-bd.ts`: el único lugar donde se abre la conexión.
 - `servidor/consultas-bd/`: todas las consultas SQL, un archivo por tema (pacientes, turnos, médicos...).
 - `servidor/.env`: la dirección de la base y la clave secreta. No se comparte.
 
 **Reglas del negocio**
-- `servidor/logica/cupos.js`: cómo se calculan los cupos de turnos a partir de los horarios del médico.
-- `servidor/seguridad/sesion.js`: inicio de sesión y permisos por rol.
+- `servidor/logica/cupos.ts`: cómo se calculan los cupos de turnos a partir de los horarios del médico.
+- `servidor/seguridad/sesion.ts`: inicio de sesión y permisos por rol.
 - `servidor/rutas/`: qué direcciones existen y quién puede usar cada una.
-  - `publico.js`: lo que usa la página web, sin sesión.
-  - `turnos.js`: incluye los estados del turno y el registro de la consulta.
-  - `pacientes.js`: incluye quién ve el historial clínico.
+  - `publico.ts`: lo que usa la página web, sin sesión.
+  - `turnos.ts`: incluye los estados del turno y el registro de la consulta.
+  - `pacientes.ts`: incluye quién ve el historial clínico.
 
 **Cómo se conectan las páginas con el servidor**
-- `pagina-publica/src/api/turnos.js`: lo que usa la página pública.
-- `panel-administracion/src/servicios/api.js`: lo que usa el panel.
+- `pagina-publica/src/api/turnos.ts`: lo que usa la página pública.
+- `panel-administracion/src/servicios/api.ts`: lo que usa el panel.
 
 ## Roles
 
@@ -51,6 +60,8 @@ Página web pública (los pacientes sacan turno) + panel de administración
 | **medico** | Su agenda (quién atiende ahora y quién sigue), sus pacientes y su historial, registrar consultas. |
 | **secretaria** | Dar turnos, marcar llegadas, cargar pacientes y ausencias de médicos. **No ve datos clínicos.** |
 
+El admin puede **bloquear el acceso** de cualquier usuario que no sea administrador (Usuarios → "Bloquear acceso"). El usuario no se borra y se le puede devolver el acceso; si estaba usando el panel, queda afuera en el acto.
+
 ## Cómo funcionan los cupos y los turnos
 
 1. En el panel (Médicos → ficha), el admin carga los **horarios** de cada médico y la **duración del turno**.
@@ -58,12 +69,15 @@ Página web pública (los pacientes sacan turno) + panel de administración
 3. A los cupos se les restan las **ausencias** (vacaciones), los que **ya pasaron** y los **ya reservados**.
 4. La página pública y la recepción solo pueden reservar cupos libres. Si dos personas reservan el mismo cupo al mismo tiempo, la base de datos acepta solo una (índice `turnos_cupo_unico`).
 5. Estados del turno a lo largo del día: **pendiente → en espera** (lo marca recepción cuando el paciente llega) **→ atendiendo** (el médico lo llama) **→ atendido** (el médico registra la consulta). También puede quedar en **no vino** o **anulado**; un turno anulado libera el cupo.
+6. Al **dar o reprogramar un turno**, el panel muestra directamente los **días que tienen cupos libres** (próximos 60 días) y cuántos quedan en cada uno; al tocar un día aparecen sus horarios.
+7. En **Turnos**, una **tira de dos semanas** muestra cuántos turnos hay cada día (y si alguno hay que reprogramar). Si el día elegido está vacío, un botón lleva al próximo día con turnos.
+8. **Cuando una consulta dura más o menos que el turno:** se anota la hora real de cada paso (llegó, lo llamaron, terminó). Con eso, hoy, recepción y el médico ven quién está en consulta y hace cuánto, si se va **atrasado** y a qué hora aproximada se atendería cada paciente que espera. Si el médico termina antes y el siguiente ya llegó, puede llamarlo antes de su hora. Los cupos no cambian solos: en la ficha del médico se ve cuánto duran **de verdad** sus consultas (últimos 60 días) y, si suele pasarse o terminar antes, se sugiere ajustar la duración del turno.
 
 ---
 
 ## Puesta en marcha (primera vez)
 
-Hace falta tener instalado **Node.js 22** o más nuevo.
+Hace falta tener instalado **Node.js 22.18** o más nuevo (desde esa versión Node ejecuta TypeScript sin instalar nada más).
 
 ### 1. Crear la base de datos en Supabase
 
@@ -102,6 +116,10 @@ npm run migrar
 npm run cargar-datos-iniciales
 npm run crear-usuario -- tu-correo@ejemplo.com UnaClaveSegura123 admin
 ```
+
+Con eso se crea el primer administrador. Entra al panel con su **nombre de usuario** (lo que está antes de la @ del correo, por ejemplo `tu-correo`) o con el correo completo.
+
+Al resto del personal se le da acceso desde el panel: en **Empleados** (o en la ficha de cada **Médico**) aparece quién no tiene usuario, con el botón **Darle acceso**. El nombre de usuario se sugiere solo (por ejemplo, "Laura Díaz" → `ldiaz`) y el correo es opcional.
 
 ### 5. Arrancar (modo desarrollo)
 
@@ -160,5 +178,5 @@ Crear un archivo nuevo en `base-de-datos/migraciones/`, por ejemplo `004_agregar
 ## Pendientes conocidos
 
 - **Feriados**: están en la tabla `feriados` (migración 003, con los nacionales de 2026 y 2027). Los carga el administrador en el panel, sección **Feriados**. Cada año hay que agregar los del año siguiente y revisar los trasladables con el calendario oficial.
-- **Staff de la página de inicio**: las tarjetas de la página de inicio siguen escritas a mano en `pagina-publica/src/datos/medicos.js` (STAFF). El asistente de turnos, en cambio, ya toma los médicos de la base.
+- **Staff de la página de inicio**: las tarjetas de la página de inicio siguen escritas a mano en `pagina-publica/src/datos/medicos.ts` (STAFF). El asistente de turnos, en cambio, ya toma los médicos de la base.
 - **Fotos de médicos**: en la base se guarda la ruta de la foto (`img/apellido.jpeg`). El archivo de la foto hay que ponerlo en `pagina-publica/public/img/`.
