@@ -1,0 +1,671 @@
+/* =====================================================================
+   ESTILOS DEL PANEL — "Recetario y sello"
+   ---------------------------------------------------------------------
+   Hoja blanca, membrete azul del centro, y cada estado de turno marcado
+   con un sello violeta. Una sola tipografía (Atkinson Hyperlegible Next,
+   diseñada para leerse fácil) y letra base grande (18px).
+   Los colores se cambian todos juntos desde las variables de :root.
+   ===================================================================== */
+
+:root {
+  /* Papel */
+  --papel: #ffffff;
+  --papel-2: #f4f6fa;        /* zonas secundarias (columna de agenda, fondos de formulario) */
+  --papel-3: #e9eef7;        /* resaltado suave (fila actual, filtro activo) */
+  --filete: #cdd5e3;         /* líneas de 1px de las tablas */
+  --borde-campo: #7d8aa3;    /* borde de los campos de formulario (contraste 3:1) */
+
+  /* Tinta */
+  --tinta: #14213d;          /* texto principal */
+  --tinta-2: #3f4b63;        /* texto secundario */
+  --tinta-3: #56627a;        /* texto de apoyo (sigue cumpliendo contraste AA) */
+
+  /* Membrete del centro */
+  --membrete: #0b2f6b;
+  --membrete-2: #1f57b8;
+  --membrete-texto: #d6e1f5;
+
+  /* Tinta de sello (estados de los turnos) */
+  --sello: #6b3fa0;
+  --sello-fondo: #f3eefa;
+  --rojo: #b42318;
+  --rojo-fondo: #fdf0ef;
+  --verde: #1d6b3a;
+  --verde-fondo: #edf7f0;
+
+  /* Usos de esos colores (el modo oscuro cambia estos sin tocar el resto) */
+  --acento: var(--membrete);           /* horas, bordes fuertes, pestaña activa */
+  --enlace: var(--membrete-2);         /* enlaces y botones de texto */
+  --barra: var(--membrete);            /* fondo del membrete y de las ventanas */
+  --barra-borde: var(--membrete-2);    /* filete de 4px bajo el membrete */
+  --barra-texto: #ffffff;
+  --barra-tenue: var(--membrete-texto);
+  --barra-hover: rgba(255, 255, 255, 0.1);
+  --boton: var(--membrete);            /* botón principal y opción elegida */
+  --boton-hover: #0f3c88;
+  --boton-texto: #ffffff;
+  --halo: #d3def5;                     /* selección de texto y foco de campos */
+  --placeholder: #6b7790;
+  --barra-desplazar: #aeb9cc;
+  --borde-error: #f1c4bf;
+  --borde-ok: #bfe0ca;
+  --borde-sello: #dccdf0;
+  --sombra-ventana: 0 24px 60px rgba(11, 47, 107, 0.28);
+  --velo: rgba(20, 33, 61, 0.45);
+
+  --radio: 10px;
+  --sombra: 0 8px 28px rgba(11, 47, 107, 0.14);
+  --fuente: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+
+  color-scheme: light;
+}
+
+/* ---------------------------------------------------------------------
+   MODO OSCURO: la misma hoja en grises (para el consultorio con poca luz
+   o para quien lo prefiera). Se activa desde el menú del usuario y queda
+   guardado en esa computadora. Los sellos conservan su color de tinta y
+   el azul del centro da vida a lo que se toca: botones, horas, pestaña
+   activa y el filete bajo el membrete.
+   --------------------------------------------------------------------- */
+:root[data-tema='oscuro'] {
+  --papel: #1f2023;
+  --papel-2: #18191b;
+  --papel-3: #2c2e32;
+  --filete: #3a3c41;
+  --borde-campo: #7a7d85;
+
+  --tinta: #ececee;
+  --tinta-2: #c4c6cb;
+  --tinta-3: #a0a3aa;
+
+  --sello: #c3a6ef;
+  --sello-fondo: #2b2536;
+  --rojo: #ff9b90;
+  --rojo-fondo: #3a2220;
+  --verde: #8fd6a8;
+  --verde-fondo: #1d2c22;
+
+  --acento: #8db1f5;
+  --enlace: #9fc1ff;
+  --barra: #121314;
+  --barra-borde: #3b6fd4;
+  --barra-texto: #f1f2f4;
+  --barra-tenue: #b3b6bd;
+  --barra-hover: rgba(255, 255, 255, 0.08);
+  --boton: #3a6fd8;
+  --boton-hover: #4f82e6;
+  --boton-texto: #ffffff;
+  --halo: #2b4473;
+  --placeholder: #8d9098;
+  --barra-desplazar: #4a4d53;
+  --borde-error: #6b3430;
+  --borde-ok: #2f5a3d;
+  --borde-sello: #4a3d63;
+  --sombra-ventana: 0 24px 60px rgba(0, 0, 0, 0.55);
+  --velo: rgba(0, 0, 0, 0.6);
+  --sombra: 0 8px 28px rgba(0, 0, 0, 0.45);
+
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+
+html { font-size: 18px; -webkit-text-size-adjust: 100%; }
+body {
+  font-family: var(--fuente);
+  color: var(--tinta);
+  background: var(--papel);
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;   /* horas y DNI alineados */
+  min-height: 100vh;
+}
+
+::selection { background: var(--halo); color: var(--tinta); }
+:focus-visible { outline: 3px solid var(--enlace); outline-offset: 2px; border-radius: 4px; }
+a { color: var(--enlace); text-underline-offset: 3px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+* { scrollbar-color: var(--barra-desplazar) transparent; scrollbar-width: thin; }
+.oculto-visual { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+h1 { font-size: 1.7rem; font-weight: 800; line-height: 1.15; text-wrap: balance; }
+h2 { font-size: 1.3rem; font-weight: 800; line-height: 1.2; text-wrap: balance; }
+h3 { font-size: 1.05rem; font-weight: 700; }
+.apoyo { color: var(--tinta-3); }
+.chico { font-size: 0.85rem; }
+
+
+/* ---------------------------------------------------------------------
+   MEMBRETE (barra superior con la navegación)
+   --------------------------------------------------------------------- */
+.membrete {
+  background: var(--barra);
+  color: var(--barra-texto);
+  border-bottom: 4px solid var(--barra-borde);
+  position: sticky; top: 0; z-index: 20;
+}
+.membrete-fila {
+  display: flex; align-items: center; gap: 28px;
+  max-width: 1480px; margin: 0 auto; padding: 0 28px; min-height: 72px;
+}
+.marca { font-weight: 800; font-size: 1.15rem; white-space: nowrap; color: var(--barra-texto); text-decoration: none; }
+.marca span { display: block; font-weight: 500; font-size: 0.72rem; color: var(--barra-tenue); }
+.navegacion { display: flex; gap: 4px; flex: 1; overflow-x: auto; position: relative; }
+.navegacion a {
+  color: var(--barra-tenue); text-decoration: none; font-weight: 500;
+  padding: 10px 14px; border-radius: 8px; white-space: nowrap;
+  transition: background 0.15s, color 0.15s;
+}
+.navegacion a:hover { background: var(--barra-hover); color: var(--barra-texto); }
+.navegacion a.active { background: var(--papel); color: var(--acento); font-weight: 700; }
+.navegacion a:focus-visible, .usuario-boton:focus-visible { outline-color: var(--barra-texto); }
+
+.usuario { position: relative; }
+.usuario-boton {
+  display: flex; align-items: center; gap: 10px; background: none; border: 0; cursor: pointer;
+  color: var(--barra-texto); text-align: right; padding: 6px 8px; border-radius: 8px;
+}
+.usuario-boton:hover { background: var(--barra-hover); }
+.usuario-boton b { display: block; font-size: 0.95rem; }
+.usuario-boton small { color: var(--barra-tenue); font-size: 0.78rem; }
+.usuario-menu {
+  position: absolute; right: 0; top: calc(100% + 8px); background: var(--papel); color: var(--tinta);
+  border: 1px solid var(--filete); border-radius: var(--radio); box-shadow: var(--sombra);
+  min-width: 230px; padding: 6px; display: grid;
+}
+.usuario-menu a, .usuario-menu button {
+  display: flex; gap: 10px; align-items: center; padding: 11px 12px; border-radius: 8px;
+  text-decoration: none; color: var(--tinta); background: none; border: 0; cursor: pointer; text-align: left;
+}
+.usuario-menu a:hover, .usuario-menu button:hover { background: var(--papel-2); }
+
+@media (max-width: 900px) {
+  .membrete-fila { flex-wrap: wrap; gap: 4px 16px; padding: 8px 16px 0; }
+  .navegacion { order: 3; flex-basis: 100%; padding-bottom: 8px; }
+  .usuario { margin-left: auto; }
+  .usuario-boton b { font-size: 0.85rem; }
+}
+/* En el celular la barra no queda fija: así no tapa media pantalla */
+@media (max-width: 600px) {
+  .membrete { position: static; }
+  .membrete-fila { min-height: 0; padding-top: 10px; }
+  .marca { font-size: 1.05rem; }
+}
+
+/* Botón de la cuenta: en la PC nombre y rol; en el celular solo las iniciales
+   (así marca + cuenta entran en un renglón y la navegación en el otro) */
+.usuario-iniciales, .usuario-menu-quien { display: none; }
+@media (max-width: 600px) {
+  .usuario-datos { display: none; }
+  .usuario-boton { padding: 4px; gap: 6px; }
+  .usuario-iniciales {
+    display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+    background: var(--papel); color: var(--acento); font-weight: 800; font-size: 0.95rem; letter-spacing: 0.02em;
+  }
+  .usuario-menu-quien {
+    display: block; margin: 0 0 4px; padding: 10px 12px 12px; border-bottom: 1px solid var(--filete);
+  }
+  .usuario-menu-quien b { display: block; }
+  .usuario-menu-quien small { color: var(--tinta-3); }
+}
+
+
+/* ---------------------------------------------------------------------
+   PÁGINA
+   --------------------------------------------------------------------- */
+.pagina { max-width: 1480px; margin: 0 auto; padding: 32px 28px 64px; }
+.pagina-encabezado {
+  display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px 24px; margin-bottom: 24px;
+}
+.pagina-encabezado .resumen { color: var(--tinta-2); }
+.pagina-encabezado .acciones { margin-left: auto; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.seccion { margin-top: 40px; }
+.seccion > h2 { margin-bottom: 14px; }
+@media (max-width: 700px) { .pagina { padding: 20px 14px 48px; } }
+
+
+/* ---------------------------------------------------------------------
+   BOTONES
+   --------------------------------------------------------------------- */
+.boton {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 0 22px; border-radius: var(--radio);
+  background: var(--boton); color: var(--boton-texto); border: 2px solid var(--boton);
+  font-weight: 700; cursor: pointer; text-decoration: none; white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+.boton:hover { background: var(--boton-hover); border-color: var(--boton-hover); }
+.boton:active { transform: translateY(1px); }
+.boton:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+.boton-borde { background: var(--papel); color: var(--acento); border-color: var(--acento); }
+.boton-borde:hover { background: var(--papel-3); border-color: var(--acento); }
+.boton-texto { background: none; border-color: transparent; color: var(--enlace); padding: 0 12px; }
+.boton-texto:hover { background: var(--papel-2); border-color: transparent; }
+.boton-peligro { background: none; border-color: transparent; color: var(--rojo); }
+.boton-peligro:hover { background: var(--rojo-fondo); border-color: transparent; }
+.boton-chico { min-height: 40px; padding: 0 14px; font-size: 0.9rem; }
+
+
+/* ---------------------------------------------------------------------
+   FORMULARIOS
+   --------------------------------------------------------------------- */
+.formulario { display: grid; gap: 18px; }
+.campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px 20px; }
+.campo { display: grid; gap: 6px; align-content: start; }
+.campo label, .campo .etiqueta { font-weight: 700; font-size: 0.92rem; color: var(--tinta-2); }
+.campo-ancho { grid-column: 1 / -1; }
+.entrada {
+  width: 100%; min-height: 48px; padding: 10px 14px;
+  border: 1.5px solid var(--borde-campo); border-radius: 8px; background: var(--papel);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.entrada:hover { border-color: var(--tinta-2); }
+.entrada:focus { outline: none; border-color: var(--enlace); box-shadow: 0 0 0 3px var(--halo); }
+.entrada::placeholder { color: var(--placeholder); }
+textarea.entrada { min-height: 96px; resize: vertical; line-height: 1.45; }
+.marca-casilla { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; }
+.marca-casilla input { width: 20px; height: 20px; accent-color: var(--acento); }
+.casillas { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.botonera { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+.buscador { position: relative; max-width: 560px; flex: 1; }
+.buscador .bi { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--tinta-3); }
+.buscador .entrada { padding-left: 44px; }
+
+
+/* ---------------------------------------------------------------------
+   AVISOS
+   --------------------------------------------------------------------- */
+.aviso {
+  display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: var(--radio);
+  background: var(--papel-2); color: var(--tinta-2); border: 1px solid var(--filete);
+}
+.aviso .bi { font-size: 1.15rem; line-height: 1.3; }
+/* Avisos sueltos en la página (feriado, turnos a reprogramar): separados entre sí y del contenido */
+.pagina > .aviso { margin-bottom: 14px; }
+.aviso-error { background: var(--rojo-fondo); color: var(--rojo); border-color: var(--borde-error); }
+.aviso-ok { background: var(--verde-fondo); color: var(--verde); border-color: var(--borde-ok); }
+.aviso-sello { background: var(--sello-fondo); color: var(--sello); border-color: var(--borde-sello); }
+
+.vacio {
+  padding: 40px 24px; text-align: center; color: var(--tinta-2);
+  border: 1.5px dashed var(--filete); border-radius: var(--radio);
+}
+.vacio .bi { font-size: 2rem; display: block; margin-bottom: 8px; color: var(--tinta-3); }
+
+.cargando { padding: 32px; color: var(--tinta-3); display: flex; gap: 10px; align-items: center; }
+.cargando::before {
+  content: ''; width: 18px; height: 18px; border-radius: 50%;
+  border: 3px solid var(--filete); border-top-color: var(--enlace); animation: girar 0.8s linear infinite;
+}
+@keyframes girar { to { transform: rotate(360deg); } }
+
+
+/* ---------------------------------------------------------------------
+   TABLAS (filetes de 1px, sin cajas)
+   --------------------------------------------------------------------- */
+.tabla-contenedor { overflow-x: auto; }
+.tabla { width: 100%; border-collapse: collapse; }
+.tabla th {
+  text-align: left; font-size: 0.85rem; font-weight: 700; color: var(--tinta-2);
+  padding: 10px 14px; border-bottom: 2px solid var(--tinta); white-space: nowrap;
+}
+.tabla td { padding: 12px 14px; border-bottom: 1px solid var(--filete); vertical-align: middle; }
+.tabla tbody tr:hover { background: var(--papel-2); }
+.tabla .fila-enlace { cursor: pointer; }
+.tabla .num { font-weight: 700; white-space: nowrap; }
+.tabla .acciones-fila { text-align: right; white-space: nowrap; }
+.inactivo { color: var(--tinta-3); }
+
+
+/* ---------------------------------------------------------------------
+   SELLOS (estado de los turnos)
+   --------------------------------------------------------------------- */
+.sello {
+  display: inline-block; padding: 3px 10px; border: 3px double currentColor; border-radius: 6px;
+  font-weight: 800; font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase;
+  white-space: nowrap; transform: rotate(-3deg); color: var(--sello); line-height: 1.3;
+}
+.sello-pendiente { border-style: solid; border-width: 1.5px; color: var(--tinta-3); transform: none; letter-spacing: 0.06em; }
+.sello-en_espera { background: var(--sello-fondo); }
+.sello-atendiendo { color: var(--acento); background: var(--papel-3); }
+.sello-atendido { color: var(--sello); }
+.sello-ausente { color: var(--tinta-2); }
+.sello-cancelado { color: var(--rojo); }
+.sello-grande { font-size: 0.95rem; padding: 5px 14px; transform: rotate(-5deg); }
+
+/* El momento del sello: al cambiar de estado se "estampa" */
+.sello-nuevo { animation: estampar 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
+/* Termina en la rotación propia de cada sello (no se declara "to") */
+@keyframes estampar {
+  from { transform: scale(1.25) rotate(-8deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sello-nuevo { animation: none; }
+  * { transition: none !important; }
+}
+
+
+/* ---------------------------------------------------------------------
+   VENTANAS (diálogos)
+   --------------------------------------------------------------------- */
+.ventana {
+  margin: auto; border: 0; border-radius: 14px; padding: 0; width: min(720px, calc(100vw - 24px));
+  max-height: calc(100vh - 40px); box-shadow: var(--sombra-ventana); color: var(--tinta); background: var(--papel);
+}
+.ventana::backdrop { background: var(--velo); }
+.ventana-cabecera {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 18px 24px; border-bottom: 4px solid var(--barra-borde); background: var(--barra); color: var(--barra-texto);
+}
+.ventana-cabecera button { background: none; border: 0; color: var(--barra-texto); font-size: 1.4rem; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
+.ventana-cabecera button:hover { background: var(--barra-hover); }
+.ventana-cuerpo { padding: 24px; overflow-y: auto; }
+
+
+/* ---------------------------------------------------------------------
+   INGRESO
+   --------------------------------------------------------------------- */
+.ingreso { min-height: 100vh; display: grid; grid-template-rows: auto 1fr; }
+.ingreso-centro { display: grid; place-items: center; padding: 40px 16px; background: var(--papel-2); }
+.ingreso-hoja {
+  width: min(460px, 100%); background: var(--papel); border-radius: var(--radio);
+  border: 1px solid var(--filete); padding: 36px 36px 30px;
+}
+.ingreso-hoja h1 { margin-bottom: 6px; }
+.ingreso-hoja > p { color: var(--tinta-2); margin-bottom: 26px; }
+.ingreso-hoja .boton { width: 100%; }
+.campo-clave { position: relative; }
+.campo-clave .entrada { padding-right: 52px; }
+.campo-clave button {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  background: none; border: 0; padding: 10px 12px; cursor: pointer; color: var(--tinta-2); border-radius: 6px;
+}
+
+
+/* ---------------------------------------------------------------------
+   MI AGENDA (médico)
+   --------------------------------------------------------------------- */
+.agenda { display: grid; grid-template-columns: minmax(0, 1fr) 520px; gap: 0; align-items: start; }
+.agenda-principal { padding-right: 36px; }
+.agenda-lateral {
+  background: var(--papel-2); border-left: 1px solid var(--filete);
+  padding: 24px 24px 28px; position: sticky; top: 96px; max-height: calc(100vh - 110px); overflow-y: auto;
+}
+.agenda-lateral > h2 { margin-bottom: 2px; }
+.agenda-lateral > p { margin-bottom: 14px; }
+
+.en-consulta {
+  border: 2px solid var(--acento); border-radius: 14px; padding: 26px 30px 28px; position: relative;
+}
+.en-consulta .sello { position: absolute; top: 22px; right: 26px; }
+.en-consulta h2 { font-size: 2.45rem; margin: 2px 110px 8px 0; }
+.datos-paciente { display: flex; flex-wrap: wrap; gap: 6px 26px; color: var(--tinta-2); margin-bottom: 18px; }
+.datos-paciente strong { color: var(--tinta); }
+.ultima-vez { background: var(--papel-2); border-radius: var(--radio); padding: 14px 18px; margin-bottom: 22px; display: grid; gap: 6px; }
+.ultima-vez .alerta { color: var(--rojo); font-weight: 700; }
+
+.siguiente {
+  margin-top: 20px; border: 1px solid var(--filete); border-radius: 14px; padding: 18px 26px;
+  display: flex; align-items: center; gap: 22px; flex-wrap: wrap;
+}
+.siguiente .hora-grande { font-size: 2rem; font-weight: 800; color: var(--acento); }
+.siguiente h3 { font-size: 1.3rem; }
+
+.renglon {
+  display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  min-height: 60px; padding: 6px 8px; border-top: 1px solid var(--filete);
+  background: none; border-left: 0; border-right: 0; border-bottom: 0; width: 100%; text-align: left;
+  border-radius: 0;
+}
+.renglon .hora { font-weight: 800; font-size: 1.05rem; color: var(--acento); }
+.renglon .quien small { display: block; color: var(--tinta-3); font-size: 0.82rem; }
+.renglon.atenuado .quien, .renglon.atenuado .hora { color: var(--tinta-3); }
+.renglon.actual { background: var(--papel); box-shadow: inset 0 0 0 2px var(--acento); border-radius: 8px; }
+.renglon.actual .quien { font-weight: 700; }
+.renglon.libre .quien { color: var(--tinta-3); font-style: italic; }
+.renglon.anulado .quien span { text-decoration: line-through; }
+button.renglon { cursor: pointer; }
+button.renglon:hover { background: var(--papel); }
+
+@media (max-width: 1100px) {
+  .agenda { grid-template-columns: 1fr; }
+  .agenda-principal { padding-right: 0; }
+  .agenda-lateral { position: static; max-height: none; border-left: 0; border-radius: 14px; margin-top: 28px; }
+}
+@media (max-width: 600px) {
+  .en-consulta { padding: 20px 18px; }
+  .en-consulta h2 { font-size: 1.7rem; margin-right: 0; margin-top: 44px; }
+  .en-consulta .sello { top: 16px; right: auto; left: 18px; }
+  .siguiente { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; padding: 14px 16px; }
+  .siguiente .hora-grande { font-size: 1.5rem; }
+  .siguiente .sello { grid-column: 2; justify-self: start; }
+  /* En el celular el sello pasa debajo del nombre, así el nombre entra en una línea */
+  .renglon { grid-template-columns: 58px minmax(0, 1fr); row-gap: 4px; padding: 8px 6px; }
+  .renglon .sello { grid-column: 2; justify-self: start; }
+  .agenda-lateral { padding: 20px 14px; }
+}
+
+
+/* ---------------------------------------------------------------------
+   TURNOS DEL DÍA (recepción)
+   --------------------------------------------------------------------- */
+.selector-dia { display: flex; align-items: center; gap: 6px; }
+.selector-dia .entrada { width: auto; }
+.filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+.filtro {
+  min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--filete);
+  background: var(--papel); cursor: pointer; font-weight: 500;
+}
+.filtro:hover { border-color: var(--tinta-3); }
+.filtro[aria-pressed='true'] { background: var(--boton); color: var(--boton-texto); border-color: var(--boton); }
+
+.medico-del-dia { margin-bottom: 34px; }
+.medico-del-dia > header {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; padding-bottom: 8px; border-bottom: 2px solid var(--tinta);
+}
+.medico-del-dia > header .apoyo { font-size: 0.9rem; }
+.turno-fila {
+  display: grid; grid-template-columns: 70px minmax(0, 1.4fr) minmax(0, 1fr) 150px 400px;
+  align-items: center; gap: 14px; padding: 10px 6px; border-bottom: 1px solid var(--filete);
+}
+.turno-fila:hover { background: var(--papel-2); }
+.turno-fila .hora { font-weight: 800; font-size: 1.05rem; color: var(--acento); }
+.turno-fila .quien a { color: var(--tinta); font-weight: 700; text-decoration: none; }
+.turno-fila .quien a:hover { text-decoration: underline; }
+.turno-fila small { display: block; color: var(--tinta-3); font-size: 0.82rem; }
+.turno-fila .acciones-fila { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+@media (max-width: 1250px) { .turno-fila { grid-template-columns: 70px minmax(0, 1.4fr) minmax(0, 1fr) 150px 320px; } }
+/* Turno que quedó en un feriado o en una ausencia del médico: hay que reprogramarlo */
+.turno-fila.sin-atencion { box-shadow: inset 4px 0 0 var(--rojo); }
+.turno-fila small.alerta-fila { color: var(--rojo); font-weight: 700; margin-top: 2px; }
+.turno-fila.anulado .quien a { text-decoration: line-through; color: var(--tinta-3); }
+@media (max-width: 900px) {
+  .turno-fila { grid-template-columns: 60px 1fr auto; }
+  .turno-fila .cobertura { display: none; }
+  .turno-fila .acciones-fila { grid-column: 1 / -1; justify-content: flex-start; flex-wrap: wrap; }
+}
+
+.cupos { display: flex; flex-wrap: wrap; gap: 8px; }
+.cupo {
+  min-height: 44px; min-width: 76px; border-radius: 8px; border: 1.5px solid var(--borde-campo);
+  background: var(--papel); font-weight: 700; cursor: pointer;
+}
+.cupo:hover { border-color: var(--acento); background: var(--papel-3); }
+.cupo[aria-pressed='true'] { background: var(--boton); color: var(--boton-texto); border-color: var(--boton); }
+
+.paso { border-top: 1px solid var(--filete); padding-top: 18px; }
+.paso:first-child { border-top: 0; padding-top: 0; }
+.paso > h3 { margin-bottom: 10px; }
+.elegido { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--papel-3); border-radius: var(--radio); }
+.elegido .boton-texto { margin-left: auto; }
+.resultados { display: grid; margin-top: 8px; border-top: 1px solid var(--filete); }
+.resultados button {
+  text-align: left; padding: 10px 12px; background: none; border: 0; border-bottom: 1px solid var(--filete); cursor: pointer;
+}
+.resultados button:hover { background: var(--papel-2); }
+
+
+/* ---------------------------------------------------------------------
+   FICHAS (paciente y médico)
+   --------------------------------------------------------------------- */
+.ficha { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
+@media (max-width: 1000px) { .ficha { grid-template-columns: 1fr; } }
+.ficha-datos { display: grid; grid-template-columns: max-content 1fr; gap: 8px 24px; }
+.ficha-datos dt { color: var(--tinta-3); }
+.ficha-datos dd { font-weight: 500; }
+.consulta { border-top: 1px solid var(--filete); padding: 16px 0; display: grid; gap: 6px; }
+.consulta header { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; }
+.consulta dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; }
+.consulta dt { color: var(--tinta-3); }
+.antecedente { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--filete); }
+.antecedente .tipo { font-weight: 700; min-width: 110px; }
+.antecedente .boton-peligro { margin-left: auto; }
+
+.franja { display: grid; grid-template-columns: 1.2fr 1fr 1fr auto; gap: 10px; align-items: end; padding: 8px 0; }
+@media (max-width: 600px) { .franja { grid-template-columns: 1fr 1fr; } }
+
+
+/* ---------------------------------------------------------------------
+   MÉDICOS: filtros y fichas con foto
+   --------------------------------------------------------------------- */
+.filtros-medicos { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 18px; }
+.filtros-medicos .buscador { flex: 1 1 280px; }
+.filtros-medicos select.entrada { width: auto; min-width: 220px; flex: 0 1 auto; }
+.filtros-medicos .filtros { margin-bottom: 0; }
+.conteo { margin-bottom: 10px; }
+
+.fichas-medicos {
+  list-style: none; padding: 0; display: grid; gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(440px, 100%), 1fr));
+}
+.ficha-medico {
+  display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 18px; height: 100%;
+  padding: 16px 18px 14px 16px; border: 1px solid var(--filete); border-radius: 14px;
+  color: inherit; text-decoration: none; background: var(--papel);
+  transition: border-color 0.15s, background 0.15s;
+}
+.ficha-medico:hover { border-color: var(--acento); background: var(--papel-2); }
+.ficha-medico:focus-visible { outline-offset: 3px; border-radius: 14px; }
+.ficha-medico h2 { font-size: 1.15rem; line-height: 1.25; }
+.ficha-medico-datos { display: grid; gap: 4px; align-content: start; }
+.ficha-medico-especialidad { color: var(--tinta-2); font-weight: 700; font-size: 0.92rem; }
+.ficha-medico-horario { color: var(--tinta-2); font-size: 0.88rem; }
+.ficha-medico-horario .bi { color: var(--tinta-3); margin-right: 2px; }
+.ficha-medico-pie {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 6px;
+  padding-top: 8px; border-top: 1px solid var(--filete); font-size: 0.85rem; color: var(--tinta-3);
+}
+.etiqueta-estado { border: 1.5px solid var(--borde-campo); border-radius: 6px; padding: 0 8px; color: var(--tinta-2); font-weight: 700; }
+/* La señal de que se puede tocar: "Ver ficha →" en color de enlace, y la flecha avanza */
+.ver-ficha { margin-left: auto; color: var(--enlace); font-weight: 700; white-space: nowrap; }
+.ver-ficha .bi { display: inline-block; transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+.ficha-medico:hover .ver-ficha { text-decoration: underline; text-underline-offset: 3px; }
+.ficha-medico:hover .ver-ficha .bi { transform: translateX(4px); }
+.ficha-medico.inactiva h2, .ficha-medico.inactiva .ficha-medico-especialidad { color: var(--tinta-3); }
+.ficha-medico.inactiva .foto-medico { filter: grayscale(1); opacity: 0.7; }
+
+.foto-medico {
+  width: 96px; height: 112px; border-radius: var(--radio); object-fit: cover; object-position: center 20%;
+  background: var(--papel-3); border: 1px solid var(--filete);
+}
+.foto-medico.sin-foto {
+  display: grid; place-items: center; font-weight: 800; font-size: 1.6rem; color: var(--acento); letter-spacing: 0.04em;
+}
+.foto-medico-grande { width: 84px; height: 98px; align-self: center; }
+@media (max-width: 600px) {
+  .ficha-medico { grid-template-columns: 72px minmax(0, 1fr); gap: 14px; padding: 14px; }
+  .foto-medico { width: 72px; height: 84px; }
+  .filtros-medicos select.entrada { flex: 1 1 100%; }
+}
+
+
+/* ---------------------------------------------------------------------
+   PREGUNTAS (reemplazan a confirm / prompt del navegador)
+   --------------------------------------------------------------------- */
+.ventana-chica { width: min(500px, calc(100vw - 24px)); }
+.pregunta > p { color: var(--tinta-2); }
+.boton-peligro-lleno { background: var(--rojo); border-color: var(--rojo); color: var(--papel); }
+.boton-peligro-lleno:hover { background: var(--rojo); border-color: var(--rojo); filter: brightness(0.92); }
+
+
+/* ---------------------------------------------------------------------
+   AVISOS DE "LISTO" (react-toastify con el estilo del panel)
+   Una hoja chica abajo a la derecha con el sello LISTO estampado.
+   --------------------------------------------------------------------- */
+.Toastify__toast-container { width: min(420px, calc(100vw - 24px)); }
+.Toastify__toast {
+  font-family: var(--fuente); font-size: 0.95rem; color: var(--tinta); background: var(--papel);
+  border: 1px solid var(--filete); border-radius: var(--radio); box-shadow: var(--sombra);
+  padding: 14px 18px; min-height: 0; margin-bottom: 10px;
+}
+.nota { display: flex; align-items: center; gap: 14px; line-height: 1.35; }
+.sello-listo { color: var(--verde); flex-shrink: 0; animation: estampar 0.22s cubic-bezier(0.16, 1, 0.3, 1) 0.12s backwards; }
+.Toastify__toast.nota-error { background: var(--rojo-fondo); border-color: var(--borde-error); color: var(--rojo); font-weight: 700; }
+.nota-error .bi { font-size: 1.2rem; }
+@media (prefers-reduced-motion: reduce) { .sello-listo { animation: none; } }
+@media (max-width: 600px) {
+  .Toastify__toast-container--bottom-right { right: 12px; left: 12px; bottom: 12px; width: auto; }
+}
+
+
+/* ---------------------------------------------------------------------
+   USUARIOS: lista y perfil con historial
+   --------------------------------------------------------------------- */
+.enlace-fuerte { font-weight: 700; color: var(--tinta); text-decoration: underline; text-decoration-color: var(--filete); text-underline-offset: 4px; }
+.enlace-fuerte:hover { color: var(--enlace); text-decoration-color: currentColor; }
+.debajo { display: block; color: var(--tinta-3); font-size: 0.85rem; }
+.conexion-hoy { color: var(--verde); font-weight: 700; }
+.conexion-hoy .bi { font-size: 0.55rem; vertical-align: middle; margin-right: 2px; }
+.filtro-cuenta { color: inherit; opacity: 0.7; font-weight: 700; margin-left: 4px; }
+
+.historial { display: grid; gap: 26px; max-width: 860px; }
+.historial-dia h3 { font-size: 1.05rem; padding-bottom: 8px; border-bottom: 2px solid var(--tinta); }
+.historial-dia h3 .apoyo { font-weight: 500; font-size: 0.9rem; }
+.historial-dia ol { list-style: none; padding: 0; }
+.historial-item {
+  display: grid; grid-template-columns: 64px 26px minmax(0, 1fr); align-items: baseline; gap: 6px;
+  padding: 10px 4px; border-bottom: 1px solid var(--filete);
+}
+.historial-item .hora { font-weight: 800; color: var(--acento); }
+.historial-item .bi { color: var(--tinta-3); }
+.historial-item.es-ingreso { color: var(--tinta-3); }
+.historial-item.es-borrado .bi { color: var(--rojo); }
+
+
+/* ---------------------------------------------------------------------
+   VOLVER (arriba de cada ficha): botón chico con borde, no un enlace
+   subrayado. Al pasar el mouse la flecha se corre hacia atrás.
+   --------------------------------------------------------------------- */
+.volver {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px 0 10px; margin-bottom: 14px;
+  border: 1px solid var(--filete); border-radius: 8px; background: var(--papel);
+  color: var(--tinta-2); font-weight: 700; font-size: 0.92rem; text-decoration: none;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.volver .bi { font-size: 0.85rem; transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+.volver:hover { border-color: var(--acento); color: var(--acento); background: var(--papel-2); }
+.volver:hover .bi { transform: translateX(-3px); }
+
+/* Aviso de turnos ya dados al cargar una ausencia */
+.turnos-afectados { margin-top: 12px; }
+.turnos-afectados ul { margin: 8px 0 4px; padding-left: 18px; color: var(--tinta); font-weight: 500; }
+.turnos-afectados li { padding: 2px 0; }
+.turnos-afectados .boton-texto { padding: 0; color: var(--rojo); }
+
+
+/* ---------------------------------------------------------------------
+   FERIADOS
+   --------------------------------------------------------------------- */
+.franja-feriado { grid-template-columns: 200px minmax(0, 420px) auto; justify-content: start; margin-bottom: 18px; }
+@media (max-width: 600px) { .franja-feriado { grid-template-columns: 1fr; } }
+.feriados { list-style: none; margin: 0; padding: 0; max-width: 860px; }
+.feriados li {
+  display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: center; gap: 16px;
+  padding: 12px 6px; border-bottom: 1px solid var(--filete);
+}
+.feriado-fecha { font-weight: 800; font-size: 1.15rem; color: var(--acento); }
+.feriado-nombre { font-weight: 700; }
+.feriado-nombre small { display: block; font-weight: 400; color: var(--tinta-3); font-size: 0.88rem; }
+.feriados li.pasado .feriado-fecha, .feriados li.pasado .feriado-nombre { color: var(--tinta-3); }
+.turnos-afectados a { color: inherit; }

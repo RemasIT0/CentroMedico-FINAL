@@ -1,0 +1,157 @@
+@import "tailwindcss";
+
+/* =====================================================================
+   TEMA: colores, tamaños de pantalla y animaciones del sitio.
+   Se usan como clases de Tailwind: bg-azul, text-acento, animate-entrada...
+   ===================================================================== */
+@theme {
+  /* Mismos cortes de pantalla que tenía Bootstrap */
+  --breakpoint-sm: 576px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 992px;
+  --breakpoint-xl: 1200px;
+  --breakpoint-2xl: 1400px;
+
+  --font-sans: 'Segoe UI', sans-serif;
+
+  --color-azul: #003a87;        /* azul institucional */
+  --color-azul-medio: #113fc8;
+  --color-primario: #1f4e79;
+  --color-acento: #2a7cc7;
+  --color-celeste: #4da3ff;
+  --color-bootstrap: #0d6efd;   /* azul de los botones "Turnos" */
+  --color-fondo: #f5f7fa;
+  --color-tinta: #1f2d3d;       /* texto oscuro de títulos */
+  --color-gris: #5f6c7b;
+  --color-gris-claro: #6c757d;
+  --color-borde: #e9ecef;
+  --color-noche: #0b1b33;       /* fondo del pie */
+
+  --ease-suave: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-entrada: entrada 0.9s var(--ease-suave) backwards;
+  --animate-flotar: flotar 3.5s ease-in-out infinite;
+  --animate-aparecer: aparecer 0.4s var(--ease-suave) backwards;
+  --animate-bajar: bajar 0.35s ease;
+  --animate-sacudir: sacudir 0.4s ease;
+  --animate-pulso: pulso 2.4s ease-out infinite;
+  --animate-icono: icono 0.5s var(--ease-suave) both;
+  --animate-check: check 0.6s var(--ease-suave) backwards, aro 1.2s ease-out 0.4s;
+
+  @keyframes entrada { from { opacity: 0; transform: translateY(24px); } }
+  @keyframes flotar { 50% { transform: translateY(-15px); } }
+  @keyframes aparecer { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes bajar { from { opacity: 0; transform: translateY(-20px); } }
+  @keyframes sacudir {
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(5px); }
+    60% { transform: translateX(-3px); }
+    80% { transform: translateX(2px); }
+  }
+  @keyframes pulso { 50% { box-shadow: 0 0 0 7px rgba(0,58,135,0.06); } }
+  @keyframes icono { from { opacity: 0; transform: scale(0.85); } }
+  @keyframes check {
+    0% { opacity: 0; transform: scale(0.4); }
+    70% { opacity: 1; transform: scale(1.08); }
+  }
+  @keyframes aro { to { box-shadow: 0 10px 28px rgba(40,167,69,0.3), 0 0 0 18px rgba(40,167,69,0); } }
+
+  /* Demostración "¿Cómo funciona?" */
+  @keyframes barra { to { width: 100%; } }
+  @keyframes tipeo { to { width: 8ch; } }
+  @keyframes cursor { 50% { border-color: transparent; } }
+  @keyframes toque {
+    0% { opacity: 0; transform: scale(1.6); }
+    40% { opacity: 1; transform: scale(0.8); }
+    100% { opacity: 0; transform: scale(1.8); }
+  }
+  @keyframes seleccion {
+    40% { transform: scale(0.94); }
+    100% { background: #003a87; border-color: #003a87; color: #fff; }
+  }
+  @keyframes presion { 40% { transform: scale(0.94); } }
+  @keyframes mostrar { to { opacity: 1; transform: none; } }
+}
+
+/* ---------- Valores por defecto (los que daba Bootstrap) ---------- */
+@layer base {
+  /* scroll-padding: los enlaces internos (#servicios...) dejan libre el alto del encabezado */
+  html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+  body { background: var(--color-fondo); color: #333; line-height: 1.5; }
+  h1, h2, h3, h4, h5, h6 { margin-bottom: 0.5rem; font-weight: 500; line-height: 1.2; }
+  p { margin-bottom: 1rem; }
+  button { cursor: pointer; }
+}
+
+/* Mismo ancho de contenido que el .container de Bootstrap */
+@utility contenedor {
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: 12px;
+  @media (width >= 576px) { max-width: 540px; }
+  @media (width >= 768px) { max-width: 720px; }
+  @media (width >= 992px) { max-width: 960px; }
+  @media (width >= 1200px) { max-width: 1140px; }
+  @media (width >= 1400px) { max-width: 1320px; }
+}
+
+/* Carrusel que se desliza de costado en celulares (Estudios y Cirugías) */
+@utility carrusel-movil {
+  @media (width < 768px) {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding: 6px 0 16px;
+    & > * { flex: 0 0 80%; scroll-snap-align: center; opacity: 1 !important; transform: none !important; }
+  }
+}
+
+/* Viñetas azules de las listas de Estudios y Cirugías */
+@utility lista-puntos {
+  & li { position: relative; padding: 6px 0 6px 16px; font-size: 14.5px; color: var(--color-gris); }
+  & li::before {
+    content: ""; position: absolute; left: 0; top: 12px;
+    width: 5px; height: 5px; border-radius: 50%; background: var(--color-acento);
+  }
+}
+
+/* ---------- Mapa (estos elementos los crea Leaflet, no React) ----------
+ Van fuera de las capas de Tailwind para ganarle a los estilos de Leaflet. */
+.mapa-marcador { background: none; border: none; }
+.mapa-pin {
+  width: 46px; height: 46px; display: flex; align-items: center; justify-content: center;
+  border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
+  background: var(--color-azul); box-shadow: 0 6px 14px rgba(0,0,0,0.35);
+}
+.mapa-pin img { width: 32px; height: 32px; border-radius: 50%; background: #fff; object-fit: contain; transform: rotate(45deg); }
+.leaflet-tooltip.mapa-etiqueta {
+  background: var(--color-azul); color: #fff; border: none; border-radius: 6px;
+  font-weight: 600; font-size: 12px; padding: 3px 8px; box-shadow: 0 3px 8px rgba(0,0,0,0.25);
+}
+.leaflet-tooltip.mapa-etiqueta::before { border-bottom-color: var(--color-azul); }
+.mapa-cartel { display: flex; flex-direction: column; gap: 4px; font: 13px 'Segoe UI', sans-serif; color: #333; }
+.mapa-cartel strong { color: var(--color-azul); font-size: 14px; }
+.mapa-cartel a { color: var(--color-acento); }
+.mapa-cartel i { margin-right: 4px; }
+.mapa-boton {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: var(--color-azul); color: #fff !important; border-radius: 8px; padding: 7px 12px;
+  font: 600 13px 'Segoe UI', sans-serif; box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+  transition: background 0.2s, transform 0.2s, opacity 0.2s;
+}
+.mapa-boton:hover { background: var(--color-acento); transform: translateY(-1px); }
+.mapa-cartel .mapa-boton { margin-top: 6px; box-shadow: none; }
+.cartel-abierto .leaflet-top .mapa-boton { opacity: 0; pointer-events: none; }
+
+/* Respeta a quienes tienen desactivadas las animaciones en su sistema */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+  html { scroll-behavior: auto; }
+}

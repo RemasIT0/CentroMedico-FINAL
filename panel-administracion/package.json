@@ -1,0 +1,24 @@
+{
+  "name": "panel-administracion-centro-medico-palacio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Panel interno del Centro Médico Palacio (recepción, médicos y administración).",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
+    "bootstrap-icons": "^1.13.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^7.18.7",
+    "react-toastify": "^11.2.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.7.0",
+    "vite": "^5.4.21"
+  }
+}

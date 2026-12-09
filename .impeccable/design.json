@@ -1,0 +1,500 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T00:00:00Z",
+  "title": "Design System: Centro Médico Palacio · Panel de administración",
+  "extensions": {
+    "colorMeta": {
+      "papel": {
+        "role": "neutral",
+        "displayName": "Papel bond",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(49% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "papel-2": {
+        "role": "neutral",
+        "displayName": "Papel gris azulado",
+        "canonical": "#f4f6fa",
+        "tonalRamp": [
+          "oklch(15% 0.002 265)",
+          "oklch(26% 0.003 265)",
+          "oklch(38% 0.004 265)",
+          "oklch(49% 0.005 265)",
+          "oklch(61% 0.005 265)",
+          "oklch(72% 0.004 265)",
+          "oklch(84% 0.003 265)",
+          "oklch(95% 0.002 265)"
+        ]
+      },
+      "papel-3": {
+        "role": "neutral",
+        "displayName": "Papel resaltado",
+        "canonical": "#e9eef7",
+        "tonalRamp": [
+          "oklch(15% 0.005 262)",
+          "oklch(26% 0.007 262)",
+          "oklch(38% 0.010 262)",
+          "oklch(49% 0.012 262)",
+          "oklch(61% 0.012 262)",
+          "oklch(72% 0.010 262)",
+          "oklch(84% 0.007 262)",
+          "oklch(95% 0.005 262)"
+        ]
+      },
+      "filete": {
+        "role": "neutral",
+        "displayName": "Filete",
+        "canonical": "#cdd5e3",
+        "tonalRamp": [
+          "oklch(15% 0.008 262)",
+          "oklch(26% 0.012 262)",
+          "oklch(38% 0.016 262)",
+          "oklch(49% 0.019 262)",
+          "oklch(61% 0.019 262)",
+          "oklch(72% 0.016 262)",
+          "oklch(84% 0.012 262)",
+          "oklch(95% 0.008 262)"
+        ]
+      },
+      "borde-campo": {
+        "role": "neutral",
+        "displayName": "Borde de campo",
+        "canonical": "#7d8aa3",
+        "tonalRamp": [
+          "oklch(15% 0.015 263)",
+          "oklch(26% 0.023 263)",
+          "oklch(38% 0.030 263)",
+          "oklch(49% 0.037 263)",
+          "oklch(61% 0.037 263)",
+          "oklch(72% 0.030 263)",
+          "oklch(84% 0.023 263)",
+          "oklch(95% 0.015 263)"
+        ]
+      },
+      "tinta": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#14213d",
+        "tonalRamp": [
+          "oklch(15% 0.021 264)",
+          "oklch(26% 0.031 264)",
+          "oklch(38% 0.041 264)",
+          "oklch(49% 0.051 264)",
+          "oklch(61% 0.051 264)",
+          "oklch(72% 0.041 264)",
+          "oklch(84% 0.031 264)",
+          "oklch(95% 0.021 264)"
+        ]
+      },
+      "tinta-2": {
+        "role": "neutral",
+        "displayName": "Tinta segunda",
+        "canonical": "#3f4b63",
+        "tonalRamp": [
+          "oklch(15% 0.016 264)",
+          "oklch(26% 0.024 264)",
+          "oklch(38% 0.032 264)",
+          "oklch(49% 0.039 264)",
+          "oklch(61% 0.039 264)",
+          "oklch(72% 0.032 264)",
+          "oklch(84% 0.024 264)",
+          "oklch(95% 0.016 264)"
+        ]
+      },
+      "tinta-3": {
+        "role": "neutral",
+        "displayName": "Tinta de apoyo",
+        "canonical": "#56627a",
+        "tonalRamp": [
+          "oklch(15% 0.016 264)",
+          "oklch(26% 0.023 264)",
+          "oklch(38% 0.030 264)",
+          "oklch(49% 0.038 264)",
+          "oklch(61% 0.038 264)",
+          "oklch(72% 0.030 264)",
+          "oklch(84% 0.023 264)",
+          "oklch(95% 0.016 264)"
+        ]
+      },
+      "membrete": {
+        "role": "primary",
+        "displayName": "Azul membrete",
+        "canonical": "#0b2f6b",
+        "tonalRamp": [
+          "oklch(15% 0.043 260)",
+          "oklch(26% 0.063 260)",
+          "oklch(38% 0.083 260)",
+          "oklch(49% 0.103 260)",
+          "oklch(61% 0.103 260)",
+          "oklch(72% 0.083 260)",
+          "oklch(84% 0.063 260)",
+          "oklch(95% 0.043 260)"
+        ]
+      },
+      "membrete-hover": {
+        "role": "primary",
+        "displayName": "Azul membrete encendido",
+        "canonical": "#0f3c88",
+        "tonalRamp": [
+          "oklch(15% 0.051 261)",
+          "oklch(26% 0.076 261)",
+          "oklch(38% 0.100 261)",
+          "oklch(49% 0.124 261)",
+          "oklch(61% 0.124 261)",
+          "oklch(72% 0.100 261)",
+          "oklch(84% 0.076 261)",
+          "oklch(95% 0.051 261)"
+        ]
+      },
+      "membrete-2": {
+        "role": "primary",
+        "displayName": "Azul filete",
+        "canonical": "#1f57b8",
+        "tonalRamp": [
+          "oklch(15% 0.062 261)",
+          "oklch(26% 0.091 261)",
+          "oklch(38% 0.121 261)",
+          "oklch(49% 0.150 261)",
+          "oklch(61% 0.150 261)",
+          "oklch(72% 0.121 261)",
+          "oklch(84% 0.091 261)",
+          "oklch(95% 0.062 261)"
+        ]
+      },
+      "membrete-texto": {
+        "role": "primary",
+        "displayName": "Celeste membrete",
+        "canonical": "#d6e1f5",
+        "tonalRamp": [
+          "oklch(15% 0.011 263)",
+          "oklch(26% 0.017 263)",
+          "oklch(38% 0.022 263)",
+          "oklch(49% 0.027 263)",
+          "oklch(61% 0.027 263)",
+          "oklch(72% 0.022 263)",
+          "oklch(84% 0.017 263)",
+          "oklch(95% 0.011 263)"
+        ]
+      },
+      "sello": {
+        "role": "secondary",
+        "displayName": "Violeta sello",
+        "canonical": "#6b3fa0",
+        "tonalRamp": [
+          "oklch(15% 0.058 302)",
+          "oklch(26% 0.085 302)",
+          "oklch(38% 0.112 302)",
+          "oklch(49% 0.139 302)",
+          "oklch(61% 0.139 302)",
+          "oklch(72% 0.112 302)",
+          "oklch(84% 0.085 302)",
+          "oklch(95% 0.058 302)"
+        ]
+      },
+      "sello-fondo": {
+        "role": "secondary",
+        "displayName": "Violeta lavado",
+        "canonical": "#f3eefa",
+        "tonalRamp": [
+          "oklch(15% 0.006 305)",
+          "oklch(26% 0.009 305)",
+          "oklch(38% 0.012 305)",
+          "oklch(49% 0.015 305)",
+          "oklch(61% 0.015 305)",
+          "oklch(72% 0.012 305)",
+          "oklch(84% 0.009 305)",
+          "oklch(95% 0.006 305)"
+        ]
+      },
+      "rojo": {
+        "role": "tertiary",
+        "displayName": "Rojo anulado",
+        "canonical": "#b42318",
+        "tonalRamp": [
+          "oklch(15% 0.069 30)",
+          "oklch(26% 0.101 30)",
+          "oklch(38% 0.134 30)",
+          "oklch(49% 0.166 30)",
+          "oklch(61% 0.166 30)",
+          "oklch(72% 0.134 30)",
+          "oklch(84% 0.101 30)",
+          "oklch(95% 0.069 30)"
+        ]
+      },
+      "rojo-fondo": {
+        "role": "tertiary",
+        "displayName": "Rojo lavado",
+        "canonical": "#fdf0ef",
+        "tonalRamp": [
+          "oklch(15% 0.005 23)",
+          "oklch(26% 0.008 23)",
+          "oklch(38% 0.010 23)",
+          "oklch(49% 0.013 23)",
+          "oklch(61% 0.013 23)",
+          "oklch(72% 0.010 23)",
+          "oklch(84% 0.008 23)",
+          "oklch(95% 0.005 23)"
+        ]
+      },
+      "verde": {
+        "role": "tertiary",
+        "displayName": "Verde confirmado",
+        "canonical": "#1d6b3a",
+        "tonalRamp": [
+          "oklch(15% 0.041 152)",
+          "oklch(26% 0.060 152)",
+          "oklch(38% 0.079 152)",
+          "oklch(49% 0.099 152)",
+          "oklch(61% 0.099 152)",
+          "oklch(72% 0.079 152)",
+          "oklch(84% 0.060 152)",
+          "oklch(95% 0.041 152)"
+        ]
+      },
+      "verde-fondo": {
+        "role": "tertiary",
+        "displayName": "Verde lavado",
+        "canonical": "#edf7f0",
+        "tonalRamp": [
+          "oklch(15% 0.005 156)",
+          "oklch(26% 0.008 156)",
+          "oklch(38% 0.010 156)",
+          "oklch(49% 0.013 156)",
+          "oklch(61% 0.013 156)",
+          "oklch(72% 0.010 156)",
+          "oklch(84% 0.008 156)",
+          "oklch(95% 0.005 156)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Nombre del paciente en la tarjeta En consulta; 1.7rem en celular."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Título de cada página, normalmente la fecha larga."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Secciones, nombre de cada médico en Turnos, cabecera de ventanas."
+      },
+      "hora": {
+        "displayName": "Hora",
+        "purpose": "Hora de cada renglón, en azul membrete."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Todo el texto corrido; base del documento, nunca menos de 18px."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Etiquetas de campo y encabezados de tabla."
+      },
+      "apoyo": {
+        "displayName": "Apoyo",
+        "purpose": "Ayudas y datos secundarios en tinta de apoyo."
+      },
+      "sello": {
+        "displayName": "Sello",
+        "purpose": "Texto de los sellos de estado, en mayúsculas."
+      }
+    },
+    "shadows": [
+      {
+        "name": "flotante",
+        "value": "0 8px 28px rgba(11, 47, 107, 0.14)",
+        "purpose": "Menú desplegable del usuario."
+      },
+      {
+        "name": "ventana",
+        "value": "0 24px 60px rgba(11, 47, 107, 0.28)",
+        "purpose": "Diálogos modales, sobre velo rgba(20, 33, 61, 0.45)."
+      },
+      {
+        "name": "foco-campo",
+        "value": "0 0 0 3px #d3def5",
+        "purpose": "Halo del campo con foco."
+      },
+      {
+        "name": "renglon-actual",
+        "value": "inset 0 0 0 2px #0b2f6b",
+        "purpose": "Marco del renglón actual de la agenda; no es elevación."
+      }
+    ],
+    "motion": [
+      {
+        "name": "estampar",
+        "value": "220ms cubic-bezier(0.16, 1, 0.3, 1); from scale(1.25) rotate(-8deg), opacity 0",
+        "purpose": "Sello que cambia de estado; termina en la rotación propia del sello."
+      },
+      {
+        "name": "sostener-sello",
+        "value": "900ms",
+        "purpose": "El sello grande queda sobre la tarjeta antes de pasar al siguiente paciente."
+      },
+      {
+        "name": "transicion-estado",
+        "value": "150ms",
+        "purpose": "Hover de botones, pestañas y campos."
+      },
+      {
+        "name": "movimiento-reducido",
+        "value": "prefers-reduced-motion: reduce",
+        "purpose": "Sin estampado ni transiciones."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "celular",
+        "value": "600px"
+      },
+      {
+        "name": "tableta-chica",
+        "value": "700px"
+      },
+      {
+        "name": "tableta",
+        "value": "900px"
+      },
+      {
+        "name": "ficha",
+        "value": "1000px"
+      },
+      {
+        "name": "agenda",
+        "value": "1100px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón primario",
+      "kind": "button",
+      "refersTo": "boton",
+      "description": "Acción principal de cada pantalla: Registrar consulta, Dar turno, Ingresar.",
+      "html": "<button class=\"ds-boton\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 16 16\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M8 2a.75.75 0 0 1 .75.75v4.5h4.5a.75.75 0 0 1 0 1.5h-4.5v4.5a.75.75 0 0 1-1.5 0v-4.5h-4.5a.75.75 0 0 1 0-1.5h4.5v-4.5A.75.75 0 0 1 8 2\"/></svg> Dar turno</button>",
+      "css": ".ds-boton { display:inline-flex; align-items:center; gap:8px; min-height:48px; padding:0 22px; border-radius:10px; background:#0b2f6b; color:#fff; border:2px solid #0b2f6b; font-family:'Atkinson Hyperlegible Next', system-ui, sans-serif; font-size:18px; font-weight:700; cursor:pointer; transition:background .15s, border-color .15s, transform .1s; } .ds-boton:hover { background:#0f3c88; border-color:#0f3c88; } .ds-boton:active { transform:translateY(1px); } .ds-boton:focus-visible { outline:3px solid #1f57b8; outline-offset:2px; }"
+    },
+    {
+      "name": "Botón con borde",
+      "kind": "button",
+      "refersTo": "boton-borde",
+      "description": "Acción secundaria: Ver historial, Llegó, día anterior y siguiente.",
+      "html": "<button class=\"ds-boton-borde\">Ver historial</button>",
+      "css": ".ds-boton-borde { display:inline-flex; align-items:center; min-height:48px; padding:0 22px; border-radius:10px; background:#fff; color:#0b2f6b; border:2px solid #0b2f6b; font-family:'Atkinson Hyperlegible Next', system-ui, sans-serif; font-size:18px; font-weight:700; cursor:pointer; transition:background .15s; } .ds-boton-borde:hover { background:#e9eef7; } .ds-boton-borde:focus-visible { outline:3px solid #1f57b8; outline-offset:2px; }"
+    },
+    {
+      "name": "Botón de peligro",
+      "kind": "button",
+      "refersTo": "boton-peligro",
+      "description": "No vino y Anular: texto rojo sin borde.",
+      "html": "<button class=\"ds-boton-peligro\">No vino</button>",
+      "css": ".ds-boton-peligro { display:inline-flex; align-items:center; min-height:48px; padding:0 22px; border-radius:10px; background:none; color:#b42318; border:2px solid transparent; font-family:'Atkinson Hyperlegible Next', system-ui, sans-serif; font-size:18px; font-weight:700; cursor:pointer; transition:background .15s; } .ds-boton-peligro:hover { background:#fdf0ef; } .ds-boton-peligro:focus-visible { outline:3px solid #1f57b8; outline-offset:2px; }"
+    },
+    {
+      "name": "Campo",
+      "kind": "input",
+      "refersTo": "entrada",
+      "description": "Campo de formulario con etiqueta arriba, 48px de alto.",
+      "html": "<label class=\"ds-campo\"><span>Correo</span><input class=\"ds-entrada\" type=\"email\" placeholder=\"nombre@centro\"></label>",
+      "css": ".ds-campo { display:grid; gap:6px; font-family:'Atkinson Hyperlegible Next', system-ui, sans-serif; } .ds-campo span { font-weight:700; font-size:16.5px; color:#3f4b63; } .ds-entrada { min-height:48px; padding:10px 14px; border:1.5px solid #7d8aa3; border-radius:8px; background:#fff; color:#14213d; font:inherit; font-size:18px; transition:border-color .15s, box-shadow .15s; } .ds-entrada:hover { border-color:#3f4b63; } .ds-entrada:focus { outline:none; border-color:#1f57b8; box-shadow:0 0 0 3px #d3def5; } .ds-entrada::placeholder { color:#6b7790; }"
+    },
+    {
+      "name": "Membrete",
+      "kind": "nav",
+      "refersTo": "membrete",
+      "description": "Barra azul a todo el ancho con marca, pestañas por rol y usuario.",
+      "html": "<header class=\"ds-membrete\"><span class=\"ds-marca\">Centro Médico Palacio<small>Administración</small></span><nav class=\"ds-nav\"><a class=\"ds-activa\" href=\"#\">Turnos</a><a href=\"#\">Pacientes</a><a href=\"#\">Médicos</a></nav></header>",
+      "css": ".ds-membrete { display:flex; align-items:center; gap:28px; min-height:72px; padding:0 28px; background:#0b2f6b; color:#fff; border-bottom:4px solid #1f57b8; font-family:'Atkinson Hyperlegible Next', system-ui, sans-serif; font-size:18px; } .ds-marca { font-weight:800; font-size:20.7px; } .ds-marca small { display:block; font-weight:500; font-size:13px; color:#d6e1f5; } .ds-nav { display:flex; gap:4px; } .ds-nav a { color:#d6e1f5; text-decoration:none; font-weight:500; padding:10px 14px; border-radius:8px; transition:background .15s, color .15s; } .ds-nav a:hover { background:rgba(255,255,255,.1); color:#fff; } .ds-nav a.ds-activa { background:#fff; color:#0b2f6b; font-weight:700; } .ds-nav a:focus-visible { outline:3px solid #fff; outline-offset:2px; }"
+    },
+    {
+      "name": "Filtro",
+      "kind": "chip",
+      "refersTo": "filtro",
+      "description": "Pestañas de filtro por médico en Turnos.",
+      "html": "<div class=\"ds-filtros\"><button class=\"ds-filtro\" aria-pressed=\"true\">Todos</button><button class=\"ds-filtro\" aria-pressed=\"false\">Dr. Gastón Palacio</button></div>",
+      "css": ".ds-filtros { display:flex; gap:8px; flex-wrap:wrap; } .ds-filtro { min-height:40px; padding:0 16px; border-radius:8px; border:1px solid #cdd5e3; background:#fff; color:#14213d; font-family:'Atkinson Hyperlegible Next', system-ui, sans-serif; font-size:18px; font-weight:500; cursor:pointer; } .ds-filtro:hover { border-color:#56627a; } .ds-filtro[aria-pressed='true'] { background:#0b2f6b; color:#fff; border-color:#0b2f6b; } .ds-filtro:focus-visible { outline:3px solid #1f57b8; outline-offset:2px; }"
+    },
+    {
+      "name": "Sello de estado",
+      "kind": "custom",
+      "refersTo": "sello",
+      "description": "Estado del turno como sello de goma: borde doble, mayúsculas espaciadas, rotado. Se estampa en 220ms.",
+      "html": "<div class=\"ds-sellos\"><span class=\"ds-sello ds-en-espera\">En espera</span><span class=\"ds-sello ds-atendiendo\">Atendiendo</span><span class=\"ds-sello\">Atendido</span><span class=\"ds-sello ds-ausente\">No vino</span><span class=\"ds-sello ds-anulado\">Anulado</span></div>",
+      "css": ".ds-sellos { display:flex; gap:16px; flex-wrap:wrap; padding:8px; } .ds-sello { display:inline-block; padding:3px 10px; border:3px double currentColor; border-radius:6px; font-family:'Atkinson Hyperlegible Next', system-ui, sans-serif; font-weight:800; font-size:13.5px; letter-spacing:.12em; text-transform:uppercase; line-height:1.3; color:#6b3fa0; transform:rotate(-3deg); animation:ds-estampar .22s cubic-bezier(.16,1,.3,1); } .ds-en-espera { background:#f3eefa; } .ds-atendiendo { color:#0b2f6b; background:#e9eef7; } .ds-ausente { color:#3f4b63; } .ds-anulado { color:#b42318; } @keyframes ds-estampar { from { transform:scale(1.25) rotate(-8deg); opacity:0; } } @media (prefers-reduced-motion: reduce) { .ds-sello { animation:none; } }"
+    },
+    {
+      "name": "Renglón de agenda",
+      "kind": "custom",
+      "refersTo": "renglon",
+      "description": "Un renglón por cupo en la columna de agenda: hora, paciente, sello; el actual enmarcado.",
+      "html": "<div class=\"ds-agenda\"><a class=\"ds-renglon ds-atenuado\" href=\"#\"><span class=\"ds-hora\">14:00</span><span>Ríos, Carlos<small>SWISS MEDICAL</small></span><span class=\"ds-mini-sello\">Atendido</span></a><a class=\"ds-renglon ds-actual\" href=\"#\"><span class=\"ds-hora\">15:30</span><span><b>Gómez, Ana María</b><small>OSDE</small></span><span class=\"ds-mini-sello ds-azul\">Atendiendo</span></a><div class=\"ds-renglon ds-libre\"><span class=\"ds-hora\">17:00</span><span>Cupo libre</span><span></span></div></div>",
+      "css": ".ds-agenda { background:#f4f6fa; padding:16px 24px; font-family:'Atkinson Hyperlegible Next', system-ui, sans-serif; font-size:18px; color:#14213d; width:520px; max-width:100%; } .ds-renglon { display:grid; grid-template-columns:64px minmax(0,1fr) auto; align-items:center; gap:12px; min-height:60px; padding:6px 8px; border-top:1px solid #cdd5e3; color:inherit; text-decoration:none; } .ds-renglon small { display:block; color:#56627a; font-size:14.8px; } .ds-hora { font-weight:800; font-size:18.9px; color:#0b2f6b; font-variant-numeric:tabular-nums; } a.ds-renglon:hover { background:#fff; } a.ds-renglon:focus-visible { outline:3px solid #1f57b8; outline-offset:2px; } .ds-atenuado, .ds-atenuado .ds-hora { color:#56627a; } .ds-actual { background:#fff; box-shadow:inset 0 0 0 2px #0b2f6b; border-radius:8px; } .ds-libre span:nth-child(2) { color:#56627a; font-style:italic; } .ds-mini-sello { padding:3px 10px; border:3px double currentColor; border-radius:6px; font-weight:800; font-size:13.5px; letter-spacing:.12em; text-transform:uppercase; color:#6b3fa0; transform:rotate(-3deg); } .ds-azul { color:#0b2f6b; background:#e9eef7; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Recetario y sello",
+    "overview": "El panel es el recetario del centro: una hoja de papel bond blanca, encabezada por el membrete azul tinta del Centro Médico Palacio, donde cada estado de un turno queda marcado con un sello de goma. Nada se dibuja como tablero SaaS: no hay menú lateral oscuro, ni tarjetas de números, ni pastillas de colores. La información vive en renglones separados por filetes de 1px, como un libro de turnos de mostrador, y la jerarquía se arma con tamaño y peso de una sola tipografía, no con cajas.\n\nLa densidad es deliberadamente baja. La base es de 18px, los objetivos de clic miden 48px y el contraste se mantiene AA incluso en lo atenuado, porque quienes lo usan (recepción toda la tarde, médicos entre paciente y paciente, a veces desde el celular) no son expertos con la computadora. Lo urgente va grande: el paciente en consulta se lee a 2.45rem; la agenda del día queda en una columna lateral de papel gris azulado.\n\nEl momento propio del sistema es el sello. Al terminar una consulta o marcar una ausencia, el sello grande se estampa sobre la tarjeta del paciente, se deja ver 900ms y recién entonces la tarjeta pasa al siguiente. Lo anulado no se borra: queda tachado y sellado ANULADO en rojo.",
+    "keyCharacteristics": [
+      "Hoja blanca con una sola zona secundaria en gris azulado muy leve.",
+      "Membrete azul tinta de 76px a todo el ancho, con filete azul vivo de 4px debajo.",
+      "Una sola familia, Atkinson Hyperlegible Next (400, 500, 700, 800), con cifras tabulares.",
+      "Tablas y listas con filetes de 1px; sin sombras de tarjeta.",
+      "Estados de turno como sellos de goma: borde doble, mayúsculas espaciadas, levemente rotados.",
+      "Letra grande, objetivos de 48px, contraste AA en todo el texto."
+    ],
+    "rules": [
+      {
+        "name": "The Rojo Solo Anula Rule",
+        "body": "El rojo aparece solo para anular, para una ausencia o acción destructiva, para alergias y para errores. Nunca como acento ni como decoración.",
+        "section": "colors"
+      },
+      {
+        "name": "The Una Zona Secundaria Rule",
+        "body": "Hay un solo gris de fondo (papel-2). Una pantalla nueva no inventa otro tono de panel; si necesita separar, usa un filete.",
+        "section": "colors"
+      },
+      {
+        "name": "The Una Sola Letra Rule",
+        "body": "Toda la interfaz usa Atkinson Hyperlegible Next. No se suma una segunda familia, ni para títulos ni para números.",
+        "section": "typography"
+      },
+      {
+        "name": "The Base 18 Rule",
+        "body": "El cuerpo nunca baja de 18px. Lo único más chico es texto de apoyo, etiquetas y sellos, y siempre con contraste AA.",
+        "section": "typography"
+      },
+      {
+        "name": "The Sin Sombra de Tarjeta Rule",
+        "body": "Tarjetas, tablas, la hoja de ingreso y la columna de agenda no llevan sombra. Si algo no flota sobre la página, se separa con un filete.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** usar el sello (borde doble, mayúsculas espaciadas, rotado) para todo estado de turno que no sea PENDIENTE, con la tinta de su estado.",
+      "**Do** dejar lo anulado a la vista: nombre tachado y sello ANULADO rojo; nada se borra.",
+      "**Do** separar renglones con filetes de 1px (filete) y encabezados con una regla de tinta de 2px.",
+      "**Do** mantener el cuerpo en 18px, los botones y campos en 48px (40px solo dentro de filas) y el texto de apoyo en tinta de apoyo, nunca más claro.",
+      "**Do** estampar el sello en 220ms y sostener el sello grande 900ms antes de avanzar, sin animación con `prefers-reduced-motion`.",
+      "**Do** mostrar en \"Sigue\" solo la información del próximo: no se puede llamar al siguiente mientras otro está en consulta, y cuando nadie lo está, la tarjeta grande ya ofrece Llamar para ese paciente.",
+      "**Do** dar a los renglones de agenda un alto fijo mientras todos los cupos del médico duren lo mismo."
+    ],
+    "donts": [
+      "**Don't** usar menú lateral oscuro, tarjetas de números ni pastillas de colores para los estados.",
+      "**Don't** poner sombra a tarjetas, tablas, la hoja de ingreso o la columna de agenda; la sombra es solo para menús y ventanas.",
+      "**Don't** usar rojo fuera de anular, ausencias, alergias y errores, ni verde en un sello.",
+      "**Don't** sumar una segunda tipografía ni bajar el cuerpo de 18px.",
+      "**Don't** fijar el membrete en pantallas de 600px o menos."
+    ]
+  }
+}

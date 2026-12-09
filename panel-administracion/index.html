@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#0B2F6B" />
+    <title>Administración · Centro Médico Palacio</title>
+    <script>
+      // Modo claro u oscuro (ver src/utilidades/tema.js)
+      (function () {
+        var guardado = localStorage.getItem('tema-panel');
+        var oscuro = guardado ? guardado === 'oscuro' : matchMedia('(prefers-color-scheme: dark)').matches;
+        if (oscuro) {
+          document.documentElement.dataset.tema = 'oscuro';
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#121314');
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="raiz"></div>
+    <script type="module" src="/src/principal.jsx"></script>
+  </body>
+</html>
