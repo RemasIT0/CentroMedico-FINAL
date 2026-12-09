@@ -24,11 +24,11 @@ import { api, mensajeDe } from '../servicios/api';
 import { useUsuario } from '../sesion/ContextoSesion';
 import { useDatos } from '../utilidades/useDatos';
 import { hoy, sumarDias, fechaLarga, dniConPuntos, edad, nombrePaciente } from '../utilidades/formato';
-import { Sello, AvisoError, Cargando, Vacio, Campo, Icono } from '../componentes/Basicos';
+import { Sello, AvisoError, Cargando, Vacio, Campo, Icono, Ventana } from '../componentes/Basicos';
 import { avisarListo } from '../componentes/Notificaciones';
 import TiraDeDias, { ProximoDiaConTurnos } from '../componentes/TiraDeDias';
 import type { FormEvent } from 'react';
-import { ritmoDelMedico, useAhora, horaDe, TOLERANCIA_MIN } from '../utilidades/ritmo';
+import { ritmoDelMedico, useAhora, horaDe, yaEsLaHora, TOLERANCIA_MIN } from '../utilidades/ritmo';
 import type { Ritmo } from '../utilidades/ritmo';
 import type { CambioDeCampo, CuposDelDia, EstadoTurno, FichaPaciente, Turno } from '../tipos';
 
@@ -94,6 +94,8 @@ export default function MiAgenda() {
       <TiraDeDias fecha={fecha} alElegir={setFecha} cambios={recienSellado ?? 0} />
 
       <AvisoError>{error || turnos.error}</AvisoError>
+
+      {fecha === hoy() && <SinRegistrar turnos={lista} alGuardar={turnos.recargar} />}
 
       {turnos.cargando ? <Cargando /> : (
         <div className="agenda">
@@ -191,14 +193,37 @@ function TarjetaPaciente({ turno, enConsulta, ritmo, recienSellado, alCambiar, a
             <Link className="boton boton-borde" to={`/pacientes/${turno.paciente_id}`}><Icono nombre="clipboard2-pulse" /> Ver historial</Link>
             {enConsulta
               ? <button className="boton boton-texto" onClick={() => terminarCon('atendido')}><Icono nombre="check2" /> Terminar sin registrar</button>
-              : turno.fecha <= hoy() && <button className="boton boton-peligro" onClick={() => terminarCon('ausente')}><Icono nombre="person-x" /> No vino</button>}
+              : turno.estado === 'pendiente' && yaEsLaHora(turno) && <button className="boton boton-peligro" onClick={() => terminarCon('ausente')}><Icono nombre="person-x" /> No vino</button>}
           </div>
         )}
     </article>
   );
 }
 
-function FormularioConsulta({ turno, alCancelar, alGuardar }: { turno: Turno; alCancelar: () => void; alGuardar: () => void }) {
+// Pacientes de HOY que se terminaron con "Terminar sin registrar": la consulta se
+// puede cargar hasta que termine el día (después ya no).
+function SinRegistrar({ turnos, alGuardar }: { turnos: Turno[]; alGuardar: () => void }) {
+  const [cargando, setCargando] = useState<Turno | null>(null);
+  const pendientes = turnos.filter((t) => t.estado === 'atendido' && !t.consulta_id);
+  if (!pendientes.length) return null;
+  return (
+    <div className="sin-registrar" role="status">
+      <p><Icono nombre="journal-plus" /> <strong>{pendientes.length === 1 ? 'Un paciente quedó' : `${pendientes.length} pacientes quedaron`} sin consulta registrada.</strong> Podés cargarla hasta el final del día.</p>
+      <div className="botonera">
+        {pendientes.map((t) => (
+          <button key={t.id} className="boton boton-borde boton-chico" onClick={() => setCargando(t)}>
+            <Icono nombre="pencil-square" /> {t.hora} · {nombrePaciente(t)}
+          </button>
+        ))}
+      </div>
+      <Ventana abierta={Boolean(cargando)} titulo={cargando ? `Consulta de ${nombrePaciente(cargando)} (${cargando.hora})` : ''} alCerrar={() => setCargando(null)}>
+        {cargando && <FormularioConsulta turno={cargando} tardia alCancelar={() => setCargando(null)} alGuardar={() => { setCargando(null); alGuardar(); }} />}
+      </Ventana>
+    </div>
+  );
+}
+
+function FormularioConsulta({ turno, tardia = false, alCancelar, alGuardar }: { turno: Turno; tardia?: boolean; alCancelar: () => void; alGuardar: () => void }) {
   const [datos, setDatos] = useState({ motivo: '', diagnostico: '', indicaciones: '', notas: '' });
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
@@ -236,7 +261,7 @@ function FormularioConsulta({ turno, alCancelar, alGuardar }: { turno: Turno; al
       </div>
       <AvisoError>{error}</AvisoError>
       <div className="botonera">
-        <button className="boton" type="submit" disabled={guardando}><Icono nombre="check2-circle" /> {guardando ? 'Guardando…' : 'Guardar y terminar consulta'}</button>
+        <button className="boton" type="submit" disabled={guardando}><Icono nombre="check2-circle" /> {guardando ? 'Guardando…' : tardia ? 'Guardar consulta' : 'Guardar y terminar consulta'}</button>
         <button className="boton boton-texto" type="button" onClick={alCancelar}>Volver</button>
       </div>
     </form>
@@ -248,9 +273,11 @@ type PropsRenglones = { turnos: Turno[]; cupos: string[]; actual: Turno | undefi
 
 function Renglones({ turnos, cupos, actual, recienSellado }: PropsRenglones) {
   const filas = useMemo(() => {
-    const horas = new Set([...cupos, ...turnos.map((t) => t.hora)]);
+    // Los turnos anulados no le sirven al médico: ese renglón queda como cupo libre
+    const vigentes = turnos.filter((t) => t.estado !== 'cancelado');
+    const horas = new Set([...cupos, ...vigentes.map((t) => t.hora)]);
     return [...horas].sort().flatMap((hora) => {
-      const delCupo = turnos.filter((t) => t.hora === hora);
+      const delCupo = vigentes.filter((t) => t.hora === hora);
       const ocupado = delCupo.some((t) => t.estado !== 'cancelado');
       return [...delCupo.map((t) => ({ hora, turno: t })), ...(ocupado ? [] : [{ hora, turno: null }])];
     });

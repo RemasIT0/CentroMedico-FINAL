@@ -67,8 +67,9 @@ const FORMATOS: Record<TipoDeCampo, (v: unknown, regla: Regla) => Resultado> = {
     return [texto];
   },
   dni: (v) => {
-    const dni = String(v).replace(/\D/g, ''); // acepta "12.345.678"
-    return /^\d{7,8}$/.test(dni) ? [dni] : [null, 'debe tener 7 u 8 números'];
+    // Acepta "12.345.678" o "12 345 678"; una letra NO se borra en silencio (sería otro DNI)
+    const dni = String(v).trim().replace(/[.\s-]/g, '');
+    return /^\d{7,8}$/.test(dni) ? [dni] : [null, 'debe tener 7 u 8 números, sin letras'];
   },
   correo: (v) => {
     const correo = String(v).toLowerCase();

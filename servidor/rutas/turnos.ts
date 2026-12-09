@@ -22,7 +22,7 @@ import { enTransaccion } from '../conexion-bd.ts';
 import { cuposDelDia, diasConCupo, verificarCupoLibre } from '../logica/cupos.ts';
 import { permitir } from '../seguridad/sesion.ts';
 import { leerCampos, leerId, ErrorDeDatos } from '../utilidades/validar.ts';
-import { fechaDeHoy, sumarDias } from '../utilidades/fechas.ts';
+import { fechaDeHoy, horaActual, sumarDias } from '../utilidades/fechas.ts';
 
 const rutas = Router();
 
@@ -120,6 +120,8 @@ rutas.post('/', permitir('admin', 'secretaria'), async (req, res) => {
 
   const yaTiene = await turnosBD.horaDelPacienteEseDia(datos.paciente_id, medico.id, datos.fecha);
   if (yaTiene) throw new ErrorDeDatos(`Ese paciente ya tiene turno con este médico ese día, a las ${yaTiene}.`, 409);
+  const choca = await turnosBD.turnoQueSeSuperpone(datos.paciente_id, datos.fecha, datos.hora, medico.duracion_turno_min);
+  if (choca) throw new ErrorDeDatos(`A esa hora el paciente ya tiene turno con ${choca.medico} (${choca.hora}). Elegí otro horario.`, 409);
 
   await verificarCupoLibre(medico, datos.fecha, datos.hora);
   const turno = await turnosBD.crear({
@@ -138,7 +140,18 @@ rutas.patch('/:id/estado', async (req, res) => {
   }
   const turno = await turnoAccesible(req.usuario, id);
   if (turno.estado === 'cancelado' && estado !== 'cancelado') {
-    throw new ErrorDeDatos('El turno está cancelado: su horario pudo haberse dado a otro paciente. Dá un turno nuevo.', 409);
+    // Deshacer una anulación (recepción): se puede mientras el turno no haya pasado
+    // y su horario siga libre. Vuelve a quedar "pendiente".
+    const deshacer = estado === 'pendiente' && req.usuario.rol !== 'medico' && turno.fecha >= fechaDeHoy();
+    if (!deshacer) throw new ErrorDeDatos('El turno está cancelado: su horario pudo haberse dado a otro paciente. Dá un turno nuevo.', 409);
+    if (await turnosBD.cupoOcupadoPorOtro(turno.medico_id, turno.fecha, turno.hora, id)) {
+      throw new ErrorDeDatos('Ya no se puede deshacer: ese horario se le dio a otro paciente. Dale un turno nuevo.', 409);
+    }
+    const otraHora = await turnosBD.horaDelPacienteEseDia(turno.paciente_id, turno.medico_id, turno.fecha, id);
+    if (otraHora) throw new ErrorDeDatos(`Ya no hace falta deshacer: el paciente ya tiene otro turno con este médico ese día, a las ${otraHora}.`, 409);
+    const medico = await medicosBD.obtener(turno.medico_id);
+    const choca = medico && await turnosBD.turnoQueSeSuperpone(turno.paciente_id, turno.fecha, turno.hora, medico.duracion_turno_min, id);
+    if (choca) throw new ErrorDeDatos(`Ya no se puede deshacer: a esa hora el paciente tiene turno con ${choca.medico} (${choca.hora}).`, 409);
   }
   // Un turno atendido ya pasó: solo el admin puede corregirlo, y solo si no tiene consulta registrada
   if (turno.estado === 'atendido' && estado !== 'atendido') {
@@ -160,6 +173,16 @@ rutas.patch('/:id/estado', async (req, res) => {
   }
   if (['atendido', 'ausente'].includes(estado) && turno.fecha > hoy) {
     throw new ErrorDeDatos(`El turno es para el ${diaMes(turno.fecha)}: todavía no llegó ese día.`, 409);
+  }
+  // "No vino" solo tiene sentido para alguien que NO llegó y cuyo horario YA pasó
+  if (estado === 'ausente' && turno.estado !== 'ausente') {
+    if (turno.estado === 'en_espera') {
+      throw new ErrorDeDatos('El paciente ya llegó y está en la sala de espera: no se puede marcar "No vino". Si se fue sin atenderse, en recepción primero se deshace la llegada.', 409);
+    }
+    if (turno.estado !== 'pendiente') throw new ErrorDeDatos('"No vino" se marca solo en un turno que todavía no fue atendido.', 409);
+    if (turno.fecha === hoy && turno.hora > horaActual()) {
+      throw new ErrorDeDatos(`Todavía no es la hora del turno (${turno.hora}): "No vino" se marca cuando ya pasó. Si el paciente avisó que no viene, anulá el turno.`, 409);
+    }
   }
   // Un paciente por vez en el consultorio: antes de llamar al siguiente hay que terminar con el anterior
   if (estado === 'atendiendo') {
@@ -218,6 +241,8 @@ rutas.post('/:id/reprogramar', permitir('admin', 'secretaria'), async (req, res)
 
   const yaTiene = await turnosBD.horaDelPacienteEseDia(turno.paciente_id, medico.id, fecha, id);
   if (yaTiene) throw new ErrorDeDatos(`Ese paciente ya tiene otro turno con este médico ese día, a las ${yaTiene}.`, 409);
+  const choca = await turnosBD.turnoQueSeSuperpone(turno.paciente_id, fecha, hora, medico.duracion_turno_min, id);
+  if (choca) throw new ErrorDeDatos(`A esa hora el paciente ya tiene turno con ${choca.medico} (${choca.hora}). Elegí otro horario.`, 409);
 
   await verificarCupoLibre(medico, fecha, hora);
   await turnosBD.reprogramar(id, { fecha, hora, medicoId: medico.id, especialidadId });
@@ -230,8 +255,15 @@ rutas.post('/:id/reprogramar', permitir('admin', 'secretaria'), async (req, res)
 rutas.post('/:id/consulta', permitir('admin', 'medico'), async (req, res) => {
   const id = leerId(req.params.id);
   const turno = await turnoAccesible(req.usuario, id);
-  // La consulta se registra con el paciente en el consultorio (después de "Llamar")
-  if (turno.estado !== 'atendiendo') {
+  // La consulta se registra con el paciente en el consultorio (después de "Llamar").
+  // Si el médico apretó "Terminar sin registrar", todavía puede cargarla ese MISMO día.
+  const cargaTardia = turno.estado === 'atendido' && turno.fecha === fechaDeHoy() && !(await turnosBD.tieneConsulta(id));
+  if (turno.estado === 'atendido' && !cargaTardia) {
+    throw new ErrorDeDatos(turno.fecha === fechaDeHoy() || (await turnosBD.tieneConsulta(id))
+      ? 'Ese turno ya tiene su consulta registrada.'
+      : 'La consulta de un turno terminado sin registrar se puede cargar solo el mismo día.', 409);
+  }
+  if (turno.estado !== 'atendiendo' && !cargaTardia) {
     const porque: Record<EstadoTurno, string> = {
       pendiente: 'El paciente todavía no llegó: primero marcá su llegada y llamalo.',
       en_espera: 'Primero llamá al paciente ("Llamar"): la consulta se registra mientras está en el consultorio.',
@@ -258,7 +290,7 @@ rutas.post('/:id/consulta', permitir('admin', 'medico'), async (req, res) => {
     const nueva = await crearConsulta(bd, {
       turnoId: id, pacienteId: turno.paciente_id, medicoId: turno.medico_id, ...datos,
     });
-    await turnosBD.cambiarEstado(bd, id, 'atendido');
+    if (!cargaTardia) await turnosBD.cambiarEstado(bd, id, 'atendido');
     return nueva;
   });
   await registrar(req.usuario.id, 'crear', 'consultas', consulta.id);

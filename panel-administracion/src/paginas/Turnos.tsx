@@ -31,10 +31,11 @@ import TiraDeDias, { ProximoDiaConTurnos } from '../componentes/TiraDeDias';
 import TableroDelConsultorio from '../componentes/TableroDelConsultorio';
 import Reprogramar from '../componentes/Reprogramar';
 import { avisarListo, confirmar } from '../componentes/Notificaciones';
-import { ritmoDelMedico, useAhora, TOLERANCIA_MIN } from '../utilidades/ritmo';
+import { ritmoDelMedico, useAhora, yaEsLaHora, TOLERANCIA_MIN } from '../utilidades/ritmo';
 import type { Ritmo } from '../utilidades/ritmo';
 import type { EstadoTurno, Feriado, Turno } from '../tipos';
 
+const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 const REPROGRAMAR = 'reprogramar' as const; // no es un estado: abre la ventana para elegir otro día
 
 // Turno que quedó en un día sin atención (feriado o ausencia cargada después de darlo)
@@ -48,8 +49,8 @@ const ACCIONES: Partial<Record<EstadoTurno, Accion[]>> = {
   ausente: [['pendiente', 'Deshacer', 'boton-texto', 'arrow-counterclockwise'], [REPROGRAMAR, 'Darle otro día', 'boton-texto', 'calendar2-range']],
 };
 
-// La llegada se marca el día del turno; "no vino", ese día o después (el servidor controla lo mismo)
-const sePuedeHoy = (t: Turno, estado: Accion[0]) => (estado === 'en_espera' ? t.fecha === hoy() : estado === 'ausente' ? t.fecha <= hoy() : true);
+// La llegada se marca el día del turno; "no vino", cuando ya pasó su horario (el servidor controla lo mismo)
+const sePuedeHoy = (t: Turno, estado: Accion[0]) => (estado === 'en_espera' ? t.fecha === hoy() : estado === 'ausente' ? yaEsLaHora(t) : true);
 
 // Cómo se cuenta cada cambio en el cartelito de "Listo"
 const HECHO: Partial<Record<EstadoTurno, string>> = { en_espera: 'llegó, está en la sala de espera', pendiente: 'se deshizo la llegada', ausente: 'quedó como que no vino', cancelado: 'turno anulado, el cupo quedó libre' };
@@ -63,6 +64,7 @@ export default function Turnos() {
   const [darTurno, setDarTurno] = useState(false);
   const [error, setError] = useState('');
   const [recienSellado, setRecienSellado] = useState<number | null>(null);
+  const [verAnulados, setVerAnulados] = useState(false);
   // Hoy se actualiza cada 5 segundos (el tablero del consultorio); otros días, cada 20
   const turnos = useDatos<Turno[]>(`/turnos?fecha=${fecha}`, { cadaSegundos: fecha === hoy() ? 5 : 20 });
   const feriado = useDatos<Feriado[]>(`/feriados?desde=${fecha}&hasta=${fecha}`).datos?.[0];
@@ -73,7 +75,9 @@ export default function Turnos() {
   const recargarTodo = async () => { await turnos.recargar(); setCambios((n) => n + 1); };
 
   const lista = turnos.datos || [];
-  const porMedico = agruparPorMedico(lista);
+  // Los anulados no se muestran salvo que se pidan (el tablero y los totales tampoco los cuentan)
+  const anulados = lista.filter((t) => t.estado === 'cancelado').length;
+  const porMedico = agruparPorMedico(verAnulados ? lista : lista.filter((t) => t.estado !== 'cancelado'));
   const visibles = filtro === 'todos' ? porMedico : porMedico.filter((g) => String(g.medicoId) === filtro);
   const cuenta = (estado: EstadoTurno) => lista.filter((t) => t.estado === estado).length;
   const activos = lista.filter((t) => t.estado !== 'cancelado').length;
@@ -86,7 +90,17 @@ export default function Turnos() {
     try {
       await api.patch(`/turnos/${turno.id}/estado`, { estado });
       setRecienSellado(turno.id);
-      avisarListo(`${nombrePaciente(turno)}: ${HECHO[estado] || 'turno actualizado'}.`);
+      avisarListo(`${nombrePaciente(turno)}: ${HECHO[estado] || 'turno actualizado'}.`, estado === 'cancelado' ? () => deshacerAnulacion(turno) : undefined);
+      await recargarTodo();
+    } catch (e) { setError(mensajeDe(e)); }
+  }
+
+  // "Deshacer" del cartelito: el turno vuelve a estar dado, si su horario sigue libre
+  async function deshacerAnulacion(turno: Turno) {
+    setError('');
+    try {
+      await api.patch(`/turnos/${turno.id}/estado`, { estado: 'pendiente' });
+      avisarListo(`${nombrePaciente(turno)}: se deshizo la anulación, el turno de las ${turno.hora} sigue en pie.`);
       await recargarTodo();
     } catch (e) { setError(mensajeDe(e)); }
   }
@@ -96,7 +110,14 @@ export default function Turnos() {
       <div className="pagina-encabezado">
         <div>
           <h1>{fechaLarga(fecha)}</h1>
-          <p className="resumen">{activos} turnos · {cuenta('en_espera')} en espera · {cuenta('atendiendo')} en consulta · {cuenta('atendido')} atendidos</p>
+          <p className="resumen">
+            {activos} {activos === 1 ? 'turno' : 'turnos'} · {cuenta('en_espera')} en espera · {cuenta('atendiendo')} en consulta · {cuenta('atendido')} atendidos
+            {anulados > 0 && (
+              <> · <button type="button" className="enlace-boton" aria-pressed={verAnulados} onClick={() => setVerAnulados(!verAnulados)}>
+                {verAnulados ? 'ocultar' : 'ver'} {anulados} {anulados === 1 ? 'anulado' : 'anulados'}
+              </button></>
+            )}
+          </p>
         </div>
         <div className="acciones">
           <div className="selector-dia">
@@ -145,7 +166,7 @@ export default function Turnos() {
         <section key={grupo.medicoId} className="medico-del-dia">
           <header>
             <h2>{grupo.medico}</h2>
-            <span className="apoyo">{grupo.especialidades} · {grupo.turnos.filter((t) => t.estado !== 'cancelado').length} turnos · {grupo.turnos.filter((t) => t.estado === 'en_espera').length} en espera</span>
+            <span className="apoyo">{grupo.especialidades} · {plural(grupo.turnos.filter((t) => t.estado !== 'cancelado').length, 'turno', 'turnos')} · {grupo.turnos.filter((t) => t.estado === 'en_espera').length} en espera</span>
             {ritmo && <RitmoDelMedico ritmo={ritmo} />}
           </header>
           {grupo.turnos.map((t) => (

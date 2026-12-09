@@ -72,8 +72,16 @@ rutas.get('/:id', async (req, res) => {
   });
 });
 
+// La fecha de nacimiento no puede ser futura ni absurda
+function controlarNacimiento(fecha: string | null | undefined) {
+  if (!fecha) return;
+  if (fecha > fechaDeHoy()) throw new ErrorDeDatos('La fecha de nacimiento no puede ser posterior a hoy.');
+  if (fecha < '1900-01-01') throw new ErrorDeDatos('Revisá la fecha de nacimiento: es anterior a 1900.');
+}
+
 rutas.post('/', permitir('admin', 'secretaria'), async (req, res) => {
   const datos = leerCampos(req.body, CAMPOS_PACIENTE);
+  controlarNacimiento(datos.fecha_nacimiento);
   const paciente = await pacientesBD.crear(datos);
   await registrar(req.usuario.id, 'crear', 'pacientes', paciente.id);
   res.status(201).json(paciente);
@@ -82,6 +90,7 @@ rutas.post('/', permitir('admin', 'secretaria'), async (req, res) => {
 rutas.put('/:id', permitir('admin', 'secretaria'), async (req, res) => {
   const id = leerId(req.params.id);
   const datos = leerCampos(req.body, CAMPOS_PACIENTE);
+  controlarNacimiento(datos.fecha_nacimiento);
   await pacientesBD.modificar(id, datos);
   await registrar(req.usuario.id, 'modificar', 'pacientes', id);
   res.json({ ok: true });

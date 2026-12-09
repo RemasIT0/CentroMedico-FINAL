@@ -417,6 +417,8 @@ textarea.entrada { min-height: 96px; resize: vertical; line-height: 1.45; }
 .datos-paciente { display: flex; flex-wrap: wrap; gap: 6px 26px; color: var(--tinta-2); margin-bottom: 18px; }
 .datos-paciente strong { color: var(--tinta); }
 .ultima-vez { background: var(--papel-2); border-radius: var(--radio); padding: 14px 18px; margin-bottom: 22px; display: grid; gap: 6px; }
+.sin-registrar { background: var(--azul-fondo); border: 1px solid var(--borde-azul); border-radius: var(--radio); padding: 12px 16px; margin-bottom: 18px; display: grid; gap: 10px; }
+.sin-registrar .botonera { margin: 0; flex-wrap: wrap; }
 .ultima-vez .alerta { color: var(--rojo); font-weight: 700; }
 
 .siguiente {
@@ -929,3 +931,12 @@ h2 > .bi { color: var(--acento); margin-right: 10px; font-size: 0.9em; }
   .asistente, .burbuja { animation: none; }
   .burbuja-escribiendo span { animation: none; opacity: 0.6; }
 }
+
+/* Botón con aspecto de enlace (ej: "ver 2 anulados" en el resumen de Turnos) */
+.enlace-boton { background: none; border: 0; padding: 0; font: inherit; color: var(--azul); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.enlace-boton:hover { text-decoration-thickness: 2px; }
+.enlace-boton:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; border-radius: 2px; }
+/* "Deshacer" dentro del cartelito de Listo */
+.nota:has(.nota-deshacer) { flex-wrap: wrap; row-gap: 10px; }
+.nota:has(.nota-deshacer) > span:nth-child(2) { flex: 1 1 150px; }
+.nota-deshacer { margin-left: auto; flex-shrink: 0; }

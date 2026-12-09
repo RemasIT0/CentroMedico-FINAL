@@ -82,6 +82,32 @@ export async function horaDelPacienteEseDia(
   return fila?.hora ?? null;
 }
 
+// ¿El paciente ya tiene, ese día, un turno (con CUALQUIER médico) que se superpone con
+// el horario pedido? Cada turno ocupa la duración del turno de su médico, así que dos
+// turnos seguidos (cardiología 17:00 y otorrino 17:30) sí se permiten.
+// "excluirId": al reprogramar, el turno que se está moviendo no cuenta.
+export async function turnoQueSeSuperpone(
+  pacienteId: number, fecha: string, hora: string, duracionMin: number, excluirId: number | null = null,
+): Promise<{ hora: string; medico: string } | null> {
+  return consultarUno<{ hora: string; medico: string }>(
+    `SELECT to_char(t.hora, 'HH24:MI') AS hora, m.titulo || ' ' || m.nombre || ' ' || m.apellido AS medico
+     FROM turnos t JOIN medicos m ON m.id = t.medico_id
+     WHERE t.paciente_id = $1 AND t.fecha = $2 AND t.estado NOT IN ('cancelado', 'ausente')
+       AND ($5::INT IS NULL OR t.id <> $5)
+       AND t.hora < $3::TIME + make_interval(mins => $4::INT)
+       AND $3::TIME < t.hora + make_interval(mins => m.duracion_turno_min)
+     ORDER BY t.hora LIMIT 1`,
+    [pacienteId, fecha, hora, duracionMin, excluirId],
+  );
+}
+
+// ¿Hay otro turno vigente (no anulado) en ese horario del médico?
+export const cupoOcupadoPorOtro = async (medicoId: number, fecha: string, hora: string, excluirId: number) =>
+  Boolean(await consultarUno(
+    `SELECT 1 FROM turnos WHERE medico_id = $1 AND fecha = $2 AND hora = $3 AND estado <> 'cancelado' AND id <> $4`,
+    [medicoId, fecha, hora, excluirId],
+  ));
+
 // ¿Ese turno ya tiene una consulta registrada?
 export const tieneConsulta = async (turnoId: number) =>
   Boolean(await consultarUno('SELECT 1 FROM consultas WHERE turno_id = $1', [turnoId]));

@@ -6,6 +6,7 @@
 
    Uso desde cualquier pantalla:
      avisarListo('Turno guardado.')            → cartelito con sello LISTO
+     avisarListo('Turno anulado.', deshacer)   → el mismo, con botón "Deshacer" (dura 10 s)
      avisarError('No se pudo guardar.')         → cartelito rojo
      avisarConsultorio(titulo, texto)           → aviso verde del consultorio (dura 20 s)
      if (await confirmar({ titulo, mensaje })) …  → ventana Sí / No
@@ -34,8 +35,14 @@ type DatosPregunta = {
 };
 
 // ---------- Cartelitos (toasts) ----------
-export function avisarListo(texto: string) {
-  toast(<div className="nota"><span className="sello sello-listo">Listo</span><span>{texto}</span></div>, { className: 'nota-ok' });
+export function avisarListo(texto: string, deshacer?: () => void) {
+  const id = toast(
+    <div className="nota">
+      <span className="sello sello-listo">Listo</span><span>{texto}</span>
+      {deshacer && <button type="button" className="boton boton-borde boton-chico nota-deshacer" onClick={() => { toast.dismiss(id); deshacer(); }}>Deshacer</button>}
+    </div>,
+    { className: 'nota-ok', ...(deshacer && { autoClose: 10000, closeOnClick: false }) },
+  );
 }
 // El médico terminó con un paciente: aviso grande y que dura más (la secretaria puede estar en otra cosa)
 export function avisarConsultorio(titulo: string, texto: string) {

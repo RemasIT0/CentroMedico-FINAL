@@ -117,6 +117,8 @@ rutas.post('/turnos', limiteReservas, async (req, res) => {
 
   const yaTiene = await turnosBD.horaDelPacienteEseDia(paciente.id, medico.id, datos.fecha);
   if (yaTiene) throw new ErrorDeDatos(`Ya tenés un turno con este médico ese día, a las ${yaTiene} hs.`, 409);
+  const choca = await turnosBD.turnoQueSeSuperpone(paciente.id, datos.fecha, datos.hora, medico.duracion_turno_min);
+  if (choca) throw new ErrorDeDatos(`A esa hora ya tenés turno con ${choca.medico} (${choca.hora} hs). Elegí otro horario.`, 409);
 
   await verificarCupoLibre(medico, datos.fecha, datos.hora);
   const turno = await turnosBD.crear({

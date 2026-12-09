@@ -88,3 +88,10 @@ export function ritmoDelMedico(turnos: Turno[], ahora: Date): Ritmo {
 
 // Hora "HH:MM" de un momento guardado por el servidor
 export const horaDe = (momento: string | null) => (momento ? formatoHora.format(new Date(momento)) : null);
+
+// ¿Ya llegó (o pasó) la hora de este turno? Para "No vino": no se marca antes de tiempo
+// (el servidor controla lo mismo).
+export const yaEsLaHora = (t: Pick<Turno, 'fecha' | 'hora'>) => {
+  const hoyEnElCentro = new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date());
+  return t.fecha < hoyEnElCentro || (t.fecha === hoyEnElCentro && t.hora <= formatoHora.format(new Date()));
+};
