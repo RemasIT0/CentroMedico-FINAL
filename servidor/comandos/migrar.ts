@@ -1,13 +1,5 @@
-/* =====================================================================
-   COMANDO: npm run migrar
-   ---------------------------------------------------------------------
-   Aplica en orden los archivos de base-de-datos/migraciones que todavía
-   no se aplicaron. Anota cada uno en la tabla "migraciones_aplicadas",
-   así se puede ejecutar todas las veces que se quiera sin repetir nada.
-
-   Para mudar el sistema a otra base de datos: cambiar URL_BASE_DE_DATOS
-   en .env y ejecutar este comando (crea todas las tablas en la nueva).
-   ===================================================================== */
+// npm run migrar: aplica las migraciones que faltan, en orden
+// (las ya aplicadas quedan anotadas en migraciones_aplicadas)
 import fs from 'node:fs';
 import path from 'node:path';
 import { CONFIG } from '../configuracion.ts';
@@ -31,7 +23,7 @@ try {
 
   for (const archivo of pendientes) {
     const sql = fs.readFileSync(path.join(carpeta, archivo), 'utf8');
-    // Cada migración entera o nada: si falla a la mitad, no queda a medias
+    // si falla a la mitad no queda nada a medias
     await enTransaccion(async (bd) => {
       await bd.consultar(sql);
       await bd.consultar('INSERT INTO migraciones_aplicadas (nombre) VALUES ($1)', [archivo]);

@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#0B2F6B" />
-    <!-- El mismo ícono que la página principal (pagina-publica/public/img/logo.png) -->
+    <!-- mismo ícono que la web -->
     <link rel="icon" href="/logo.png" type="image/png" />
     <link rel="apple-touch-icon" href="/logo.png" />
     <title>Administración · Centro Médico Palacio</title>
     <script>
-      // Modo claro u oscuro (ver src/utilidades/tema.ts)
+      // tema claro u oscuro antes de que cargue, para que no parpadee
       (function () {
         var guardado = localStorage.getItem('tema-panel');
         var oscuro = guardado ? guardado === 'oscuro' : matchMedia('(prefers-color-scheme: dark)').matches;

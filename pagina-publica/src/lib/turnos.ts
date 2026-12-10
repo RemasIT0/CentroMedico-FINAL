@@ -1,5 +1,4 @@
-/* Lógica del asistente de turnos que no depende de la pantalla:
-   buscar médicos, generar horarios y calcular los días disponibles. */
+// Lógica del asistente de turnos: médicos, horarios y días disponibles
 import { MEDICOS_POR_ESPECIALIDAD } from '../datos/medicos';
 import { CONFIG, api } from '../api/turnos';
 import type { MedicoWeb, Paciente } from '../api/turnos';
@@ -17,7 +16,7 @@ export const normalizarTexto = (texto: unknown) =>
 export const buscarEspecialidad = (valor: string) =>
   Object.keys(MEDICOS_POR_ESPECIALIDAD).find((nombre) => normalizarTexto(nombre) === normalizarTexto(valor)) || null;
 
-// { especialidad, medico } a partir del id; si atiende en varias, prioriza "preferida"
+// Busca el médico por id (y su especialidad)
 export type Preseleccion = { especialidad: string | null; medico: MedicoWeb | null };
 
 export function buscarMedico(id: string, preferida: string | null): { especialidad: string; medico: MedicoWeb } | null {
@@ -30,7 +29,7 @@ export function buscarMedico(id: string, preferida: string | null): { especialid
   return null;
 }
 
-// Lee ?especialidad= o ?medico= de la URL (lo que se eligió en la página de inicio)
+// Lo que vino elegido desde el inicio (?especialidad= o ?medico=)
 export function leerPreseleccion(): Preseleccion {
   const params = new URLSearchParams(window.location.search);
   const pedida = params.get('especialidad');
@@ -40,17 +39,17 @@ export function leerPreseleccion(): Preseleccion {
   return encontrado || { especialidad, medico: null };
 }
 
-// Franjas de atención de un día de la semana, en minutos y ordenadas
+// Franjas de un día en minutos
 function franjasDelDia(medico: MedicoWeb, diaSemana: number): [number, number][] {
   const franjas = medico.horas[diaSemana];
   if (!franjas) return [];
   return franjas
     .map(([inicio, fin]): [number, number] => [horaAMinutos(inicio), horaAMinutos(fin)])
-    .filter(([inicio, fin]) => inicio < fin) // descarta franjas mal cargadas
+    .filter(([inicio, fin]) => inicio < fin)
     .sort((a, b) => a[0] - b[0]);
 }
 
-// Horarios de un médico en una fecha (sin repetidos, sin superposiciones y sin los ya pasados)
+// Horarios del médico en una fecha
 export function generarHorarios(medico: MedicoWeb, date: Date): string[] {
   const duracion = medico.duracionMin || CONFIG.duracionTurnoMin;
   const ahora = new Date();
@@ -60,7 +59,7 @@ export function generarHorarios(medico: MedicoWeb, date: Date): string[] {
   const inicios = new Set<number>();
   let finAnterior = 0;
   for (const [inicio, fin] of franjasDelDia(medico, date.getDay())) {
-    // Cada turno termina dentro de la franja; si se superpone con la anterior, arranca donde terminó
+    // si se pisa con la franja anterior, arranca donde terminó
     for (let m = Math.max(inicio, finAnterior); m + duracion <= fin; m += duracion) {
       if (!(esHoy && m <= minutosAhora)) inicios.add(m);
     }
@@ -69,9 +68,7 @@ export function generarHorarios(medico: MedicoWeb, date: Date): string[] {
   return [...inicios].sort((a, b) => a - b).map(minutosAHora);
 }
 
-// Próximos días de atención del médico: 'disponible', 'sin-turnos' o 'feriado'
-// Los feriados se piden una sola vez por visita. Si fallan, se sigue sin ellos:
-// el servidor igual no ofrece cupos en un feriado (el día aparece "Sin turnos").
+// Trae los feriados una sola vez
 let feriadosPedidos: Promise<Record<string, string>> | null = null;
 function feriados() {
   feriadosPedidos ||= api.obtenerFeriados().catch(() => { feriadosPedidos = null; return {}; });
@@ -80,6 +77,7 @@ function feriados() {
 
 export type DiaDeAtencion = { date: Date; estado: 'disponible' | 'sin-turnos' | 'feriado'; feriado?: string };
 
+// Próximos días del médico: disponible, sin turnos o feriado
 export async function calcularDias(medico: MedicoWeb): Promise<DiaDeAtencion[]> {
   const listaFeriados = await feriados();
   const hoy = new Date();
@@ -90,7 +88,7 @@ export async function calcularDias(medico: MedicoWeb): Promise<DiaDeAtencion[]> 
   for (let i = 0; i < CONFIG.diasABuscar && disponibles < CONFIG.maxDiasMostrados; i++) {
     const date = new Date(hoy);
     date.setDate(hoy.getDate() + i);
-    if (franjasDelDia(medico, date.getDay()).length === 0) continue; // ese día no atiende
+    if (franjasDelDia(medico, date.getDay()).length === 0) continue;
 
     const feriado = listaFeriados[fechaISO(date)];
     if (feriado) {
@@ -106,4 +104,5 @@ export async function calcularDias(medico: MedicoWeb): Promise<DiaDeAtencion[]> 
   return dias;
 }
 
+// Nombre y apellido
 export const nombreCompleto = (paciente: Paciente) => `${paciente.nombre} ${paciente.apellido}`.trim();

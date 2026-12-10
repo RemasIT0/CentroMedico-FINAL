@@ -1,27 +1,9 @@
-/* =====================================================================
-   PREGUNTAS DEL ASISTENTE (ayuda del panel)
-   ---------------------------------------------------------------------
-   El asistente no entiende texto libre: solo ofrece estas preguntas y
-   responde lo que dice acá. Para agregar una pregunta, sumá un objeto
-   a la lista. Cada una tiene:
-
-     id         nombre corto y único
-     para       quién la ve:
-                  'todos'     cualquier usuario del panel
-                  'recepcion' administración y secretaría
-                  'secretaria' solo secretaría
-                  'admin'     solo administración
-                  'agenda'    quien atiende pacientes (tiene "Mi agenda")
-     pregunta   el texto del botón
-     respuesta  párrafos o listas: un texto es un párrafo; una lista
-                (array) se muestra como pasos numerados. **así** va en negrita.
-     ir         (opcional) [ruta, texto del botón] para llevar a la pantalla
-     siguen     (opcional) ids de preguntas que conviene ofrecer después
-   ===================================================================== */
+// Preguntas del asistente de ayuda. No entiende texto libre, solo estas preguntas.
+// Para agregar una, sumar un objeto a la lista (para = quién la ve).
 import { esAdmin, esRecepcion, tieneAgenda } from '../sesion/ContextoSesion';
 import type { Usuario } from '../tipos';
 
-// Un párrafo es un texto; una lista de textos son pasos numerados
+// texto = párrafo, lista = pasos numerados
 export type Parrafo = string | string[];
 
 export type Pregunta = {
@@ -34,7 +16,7 @@ export type Pregunta = {
 };
 
 export const PREGUNTAS: Pregunta[] = [
-  // --------------------------- Recepción -----------------------------
+  // --- Recepción ---
   {
     id: 'dar-turno', para: 'recepcion',
     pregunta: '¿Cómo doy un turno?',
@@ -144,7 +126,7 @@ export const PREGUNTAS: Pregunta[] = [
     siguen: ['paciente-nuevo'],
   },
 
-  // -------------------------- Administración --------------------------
+  // --- Administración ---
   {
     id: 'horarios', para: 'admin',
     pregunta: '¿Cómo cargo los horarios de un médico?',
@@ -207,7 +189,7 @@ export const PREGUNTAS: Pregunta[] = [
     siguen: ['acceso'],
   },
 
-  // ----------------------------- Médicos ------------------------------
+  // --- Médicos ---
   {
     id: 'atender', para: 'agenda',
     pregunta: '¿Cómo atiendo al próximo paciente?',
@@ -265,7 +247,7 @@ export const PREGUNTAS: Pregunta[] = [
     siguen: ['atender'],
   },
 
-  // ------------------------------ Todos -------------------------------
+  // --- Todos ---
   {
     id: 'clave', para: 'todos',
     pregunta: '¿Cómo cambio mi contraseña?',
@@ -291,7 +273,7 @@ export const PREGUNTAS: Pregunta[] = [
   },
 ];
 
-// ¿Esta persona puede ver esta pregunta?
+// quién puede ver cada tipo de pregunta
 const PUEDE: Record<Pregunta['para'], (usuario: Usuario) => boolean> = {
   todos: () => true,
   recepcion: esRecepcion,
@@ -300,12 +282,12 @@ const PUEDE: Record<Pregunta['para'], (usuario: Usuario) => boolean> = {
   agenda: tieneAgenda,
 };
 
-/** Las preguntas que le corresponden a este usuario, en el orden de la lista. */
+// Preguntas que le tocan a este usuario
 export function preguntasPara(usuario: Usuario): Pregunta[] {
   return PREGUNTAS.filter((p) => PUEDE[p.para](usuario));
 }
 
-/** Las primeras preguntas que se ofrecen al abrir: las más usadas de su rol. */
+// Las primeras que se muestran al abrir
 export function sugeridasAlEmpezar(usuario: Usuario): Pregunta[] {
   const mias = preguntasPara(usuario);
   const propias = mias.filter((p) => p.para !== 'todos');

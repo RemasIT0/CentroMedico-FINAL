@@ -6,20 +6,23 @@ import type { Preseleccion } from '../lib/turnos';
 import { CENTRO } from '../datos/sitio';
 import { CabeceraPaso, Error, sacudir } from './ui';
 
-// Paso 1: el paciente ingresa su DNI (siempre es el primer paso)
+// Paso 1: DNI
 type Props = { activo: boolean; preseleccion: Preseleccion; onPacienteEncontrado: (paciente: Paciente) => void };
 
+// Pide el DNI y busca al paciente
 export default function PasoDni({ activo, preseleccion, onPacienteEncontrado }: Props) {
   const [dni, setDni] = useState('');
   const [error, setError] = useState<ReactNode>(null);
   const [verificando, setVerificando] = useState(false);
   const campo = useRef<HTMLInputElement>(null);
 
+  // Muestra el error y sacude el campo
   const marcarError = (mensaje: ReactNode) => {
     setError(mensaje);
     sacudir(campo.current);
   };
 
+  // Busca el DNI en el servidor
   async function continuar(e: FormEvent) {
     e.preventDefault();
     if (dni.length < 7) return marcarError(<><i className="bi bi-exclamation-triangle-fill" /> Ingresá tu DNI (7 a 9 dígitos)</>);
@@ -35,7 +38,7 @@ export default function PasoDni({ activo, preseleccion, onPacienteEncontrado }: 
     }
 
     if (!paciente) {
-      // Sin WhatsApp mientras el número no esté confirmado
+      // sin whatsapp hasta tener el número
       return marcarError(CONFIG.whatsappContacto
         ? <><i className="bi bi-x-circle-fill" /> DNI no registrado <br />
             <a href={`https://wa.me/${CONFIG.whatsappContacto}`} target="_blank" rel="noopener" className="mt-2 inline-block rounded-lg bg-[#25D366] px-3 py-2 text-sm text-white">
@@ -51,7 +54,7 @@ export default function PasoDni({ activo, preseleccion, onPacienteEncontrado }: 
     <>
       <CabeceraPaso icono="bi-card-checklist" titulo="Agendar Turno" activo={activo} className="mt-auto">Ingrese su DNI para comenzar</CabeceraPaso>
 
-      {/* Si llegó desde un médico o una especialidad del inicio */}
+      {/* si vino elegido desde el inicio */}
       {preseleccion.especialidad && (
         <p className="mb-4 rounded-[10px] bg-[#f0f7ff] px-3.5 py-2 text-azul">
           {preseleccion.medico

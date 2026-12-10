@@ -1,26 +1,10 @@
-/* =====================================================================
-   NOTIFICACIONES Y PREGUNTAS DEL PANEL
-   ---------------------------------------------------------------------
-   Reemplazan a las ventanitas del navegador (alert, confirm, prompt),
-   que no se pueden diseñar, por piezas con el estilo del panel.
-
-   Uso desde cualquier pantalla:
-     avisarListo('Turno guardado.')            → cartelito con sello LISTO
-     avisarListo('Turno anulado.', deshacer)   → el mismo, con botón "Deshacer" (dura 10 s)
-     avisarError('No se pudo guardar.')         → cartelito rojo
-     avisarConsultorio(titulo, texto)           → aviso verde del consultorio (dura 20 s)
-     if (await confirmar({ titulo, mensaje })) …  → ventana Sí / No
-     const nombre = await pedirTexto({ titulo, etiqueta, valor })  → null si cancela
-
-   <NotificacionesDelPanel /> se pone una sola vez (en Aplicacion.tsx).
-   Los cartelitos usan la librería react-toastify.
-   ===================================================================== */
+// Avisos del panel: cartelitos (toasts) y ventanas para confirmar o pedir un texto
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ToastContainer, toast, Slide } from 'react-toastify';
 import { Ventana, Campo } from './Basicos';
 
-// Una pregunta abierta: qué mostrar y a quién avisarle la respuesta
+// pregunta abierta
 type DatosPregunta = {
   tipo: 'confirmar' | 'aviso' | 'texto';
   titulo: string;
@@ -34,7 +18,7 @@ type DatosPregunta = {
   responder: (respuesta: any) => void;
 };
 
-// ---------- Cartelitos (toasts) ----------
+// Cartelito de "listo" (con deshacer opcional)
 export function avisarListo(texto: string, deshacer?: () => void) {
   const id = toast(
     <div className="nota">
@@ -44,25 +28,27 @@ export function avisarListo(texto: string, deshacer?: () => void) {
     { className: 'nota-ok', ...(deshacer && { autoClose: 10000, closeOnClick: false }) },
   );
 }
-// El médico terminó con un paciente: aviso grande y que dura más (la secretaria puede estar en otra cosa)
+// Aviso grande cuando el médico termina con un paciente
 export function avisarConsultorio(titulo: string, texto: string) {
   toast(<div className="nota" role="status"><i className="bi bi-person-check" aria-hidden="true" /><span><strong>{titulo}</strong>{texto}</span></div>,
     { className: 'nota-consultorio', autoClose: 20000, closeOnClick: true });
 }
+// Cartelito de error
 export function avisarError(texto: string) {
   toast(<div className="nota"><i className="bi bi-exclamation-triangle" aria-hidden="true" /><span>{texto}</span></div>, { className: 'nota-error', autoClose: 7000 });
 }
 
-// ---------- Preguntas (confirmar y pedir texto) ----------
-let abrirPregunta: (pregunta: DatosPregunta) => void = () => {};   // lo registra <NotificacionesDelPanel /> al montarse
+let abrirPregunta: (pregunta: DatosPregunta) => void = () => {};
 
+// Pregunta sí o no (reemplaza al confirm)
 export function confirmar({ titulo, mensaje, aceptar = 'Sí, continuar', peligro = false }: { titulo: string; mensaje?: string; aceptar?: string; peligro?: boolean }) {
   return new Promise<boolean>((responder) => abrirPregunta({ tipo: 'confirmar', titulo, mensaje, aceptar, peligro, responder }));
 }
-// Explica algo y solo se puede cerrar (reemplaza a alert())
+// Mensaje con un solo botón (reemplaza al alert)
 export function avisar({ titulo, mensaje, aceptar = 'Entendido' }: { titulo: string; mensaje?: string; aceptar?: string }) {
   return new Promise<true | null>((responder) => abrirPregunta({ tipo: 'aviso', titulo, mensaje, aceptar, responder }));
 }
+// Pide un texto (ej: el motivo)
 export function pedirTexto(
   { titulo, mensaje, etiqueta, valor = '', aceptar = 'Guardar', tipoCampo = 'text', minimo = 1 }:
     { titulo: string; mensaje?: string; etiqueta: string; valor?: string; aceptar?: string; tipoCampo?: string; minimo?: number },
@@ -70,10 +56,11 @@ export function pedirTexto(
   return new Promise<string | null>((responder) => abrirPregunta({ tipo: 'texto', titulo, mensaje, etiqueta, valor, aceptar, tipoCampo, minimo, responder }));
 }
 
+// Ventana de la pregunta
 function Pregunta({ pregunta, alResponder }: { pregunta: DatosPregunta; alResponder: (respuesta: string | true | null) => void }) {
   const [texto, setTexto] = useState(pregunta.valor || '');
   const aceptarRef = useRef<HTMLButtonElement>(null);
-  // En "confirmar" el foco va al botón de aceptar (Enter confirma, Esc cancela)
+  // foco en aceptar
   useEffect(() => { if (pregunta.tipo !== 'texto') aceptarRef.current?.focus(); }, [pregunta]);
 
   const valido = pregunta.tipo !== 'texto' || texto.trim().length >= (pregunta.minimo ?? 1);
@@ -99,6 +86,7 @@ function Pregunta({ pregunta, alResponder }: { pregunta: DatosPregunta; alRespon
   );
 }
 
+// Va una vez en el panel y muestra las preguntas
 export function NotificacionesDelPanel() {
   const [pregunta, setPregunta] = useState<DatosPregunta | null>(null);
   useEffect(() => { abrirPregunta = setPregunta; return () => { abrirPregunta = () => {}; }; }, []);

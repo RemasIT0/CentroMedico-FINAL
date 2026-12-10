@@ -1,19 +1,5 @@
--- =====================================================================
--- DATOS DE EJEMPLO: 24 PACIENTES
--- ---------------------------------------------------------------------
--- Pacientes inventados para probar el panel (buscar, dar turnos, fichas).
--- Los DNI, teléfonos y correos son ficticios.
---
--- Se puede ejecutar más de una vez: si un DNI ya existe, ese paciente
--- se saltea (no se duplica ni se pisa).
---
--- La localidad y la obra social se buscan por NOMBRE, así no depende
--- de los números de id que haya en cada base. Si alguna no existe,
--- el paciente queda cargado igual, sin ese dato.
---
--- Para borrarlos después (solo si todavía no tienen turnos ni consultas):
---   DELETE FROM pacientes WHERE dni BETWEEN '90000001' AND '90000024';
--- =====================================================================
+-- 24 pacientes inventados para probar (DNI 90000001 a 90000024)
+-- Para borrarlos: DELETE FROM pacientes WHERE dni BETWEEN '90000001' AND '90000024';
 
 INSERT INTO pacientes
   (dni, nombre, apellido, fecha_nacimiento, sexo, telefono, correo, direccion,
@@ -52,5 +38,5 @@ FROM (VALUES
 ) AS p (dni, nombre, apellido, nacimiento, sexo, telefono, correo, direccion, localidad, obra_social, afiliado)
 ON CONFLICT (dni) DO NOTHING;
 
--- Para ver cuántos quedaron cargados:
+-- para ver cuántos hay:
 -- SELECT COUNT(*) FROM pacientes WHERE dni BETWEEN '90000001' AND '90000024';

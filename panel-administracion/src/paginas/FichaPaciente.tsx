@@ -1,11 +1,4 @@
-/* =====================================================================
-   FICHA DEL PACIENTE
-   ---------------------------------------------------------------------
-   Izquierda: datos personales y sus turnos.
-   Derecha: historial clínico (antecedentes y consultas). Solo lo ven el
-   admin y el médico; la secretaría ve un aviso en su lugar. Quien decide
-   qué datos se envían es el servidor (rutas/pacientes.ts).
-   ===================================================================== */
+// Ficha del paciente: datos, turnos e historial clínico (si lo puede ver)
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, mensajeDe } from '../servicios/api';
@@ -23,6 +16,7 @@ import type { Antecedente, FichaPaciente as DatosDeLaFicha, Turno } from '../tip
 const TIPOS: Record<string, string> = { alergia: 'Alergia', enfermedad: 'Enfermedad', cirugia: 'Cirugía', medicacion: 'Medicación', otro: 'Otro' };
 const SEXOS: Record<string, string> = { F: 'Femenino', M: 'Masculino', X: 'X' };
 
+// Pantalla de la ficha del paciente
 export default function FichaPaciente() {
   const { id } = useParams();
   const usuario = useUsuario();
@@ -38,8 +32,9 @@ export default function FichaPaciente() {
   const p = ficha.datos;
   if (!p) return <main className="pagina"><Cargando /></main>;
 
+  // Borra el paciente (si no tiene historia)
   const eliminar = async () => {
-    // Con turnos o consultas no se puede (el servidor también lo controla): se explica qué lo frena
+    // con turnos o consultas no se puede
     if (p.turnos.length || p.consultas?.length) {
       const porVenir = p.turnos.filter((t) => ['pendiente', 'en_espera'].includes(t.estado) && t.fecha >= hoy()).length;
       const consultas = p.consultas?.length || 0;
@@ -147,10 +142,12 @@ export default function FichaPaciente() {
   );
 }
 
+// Antecedentes y consultas
 function Historial({ paciente, alCambiar }: { paciente: DatosDeLaFicha; alCambiar: () => void }) {
   const [nuevo, setNuevo] = useState({ tipo: 'alergia', descripcion: '' });
   const [error, setError] = useState('');
 
+  // Agrega un antecedente
   async function agregar(e: FormEvent) {
     e.preventDefault();
     setError('');
@@ -162,6 +159,7 @@ function Historial({ paciente, alCambiar }: { paciente: DatosDeLaFicha; alCambia
     } catch (err) { setError(mensajeDe(err)); }
   }
 
+  // Borra un antecedente
   async function quitar(antecedente: Antecedente) {
     if (!await confirmar({ titulo: 'Quitar antecedente', mensaje: `¿Quitar "${antecedente.descripcion}" de los antecedentes?`, aceptar: 'Quitar', peligro: true })) return;
     try {
@@ -171,8 +169,7 @@ function Historial({ paciente, alCambiar }: { paciente: DatosDeLaFicha; alCambia
     } catch (err) { setError(mensajeDe(err)); }
   }
 
-  // Consultas cargadas + turnos atendidos SIN consulta (médico que no usa el panel, o
-  // "Terminar sin registrar"), todo junto y del más nuevo al más viejo
+  // consultas y turnos atendidos sin consulta, del más nuevo al más viejo
   const historia = [
     ...paciente.consultas.map((c) => ({ cuando: new Date(c.fecha).getTime(), consulta: c, turno: null })),
     ...paciente.turnos.filter((t) => t.estado === 'atendido' && !t.consulta_id)

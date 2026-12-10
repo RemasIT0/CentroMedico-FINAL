@@ -1,19 +1,5 @@
-/* =====================================================================
-   SESIONES Y PERMISOS
-   ---------------------------------------------------------------------
-   Cómo funciona el inicio de sesión:
-     1. El usuario manda correo y contraseña (rutas/sesion.ts).
-     2. Si son correctos, el servidor guarda en el navegador una "cookie"
-        firmada con SECRETO_SESION. JavaScript no puede leerla (httpOnly),
-        así que un script malicioso no puede robarla.
-     3. En cada pedido siguiente, requiereSesion() verifica la firma y
-        vuelve a leer el usuario de la base (si se lo desactivó, pierde
-        el acceso en el acto).
-     4. permitir('admin', 'secretaria') deja pasar solo a esos roles.
-
-   Roles: admin (todo), medico (su agenda y sus pacientes),
-          secretaria (turnos y pacientes, sin datos clínicos).
-   ===================================================================== */
+// Sesiones y permisos. La sesión va en una cookie firmada (httpOnly)
+// y en cada pedido se vuelve a buscar el usuario en la base.
 import jwt from 'jsonwebtoken';
 import type { Request, Response, NextFunction, RequestHandler } from 'express';
 import { CONFIG, exigir } from '../configuracion.ts';
@@ -22,6 +8,7 @@ import type { Rol, UsuarioSesion } from '../tipos.ts';
 
 const NOMBRE_COOKIE = 'sesion_palacio';
 
+// Devuelve el secreto de sesión (y corta si es muy corto)
 function secreto(): string {
   const valor = exigir('SECRETO_SESION', CONFIG.secretoSesion);
   if (valor.length < 32) {
@@ -31,26 +18,27 @@ function secreto(): string {
   return valor;
 }
 
-// Se llama al arrancar el servidor para detectar la falta del secreto enseguida
+// Revisa el secreto apenas arranca el servidor
 export const verificarSecreto = () => secreto();
 
+// Guarda la cookie de sesión
 export function abrirSesion(res: Response, usuarioId: number): void {
   const firma = jwt.sign({ id: usuarioId }, secreto(), { expiresIn: `${CONFIG.duracionSesionHoras}h` });
   res.cookie(NOMBRE_COOKIE, firma, {
-    httpOnly: true,           // invisible para JavaScript
-    sameSite: 'strict',       // no se envía desde otros sitios
-    secure: CONFIG.produccion, // en producción, solo por HTTPS
+    httpOnly: true,           // JS no la puede leer
+    sameSite: 'strict',
+    secure: CONFIG.produccion, // solo https en producción
     maxAge: CONFIG.duracionSesionHoras * 60 * 60 * 1000,
     path: '/api',
   });
 }
 
+// Borra la cookie
 export function cerrarSesion(res: Response): void {
   res.clearCookie(NOMBRE_COOKIE, { path: '/api' });
 }
 
-// Exige una sesión válida. Deja el usuario en req.usuario:
-//   { id, usuario, correo, rol, nombre, medico_id }
+// Exige estar logueado, deja el usuario en req.usuario
 export async function requiereSesion(req: Request, res: Response, next: NextFunction) {
   const firma = req.cookies?.[NOMBRE_COOKIE];
   if (!firma) return res.status(401).json({ error: 'Tenés que iniciar sesión.' });
@@ -72,11 +60,11 @@ export async function requiereSesion(req: Request, res: Response, next: NextFunc
   next();
 }
 
-// Solo deja pasar a los roles indicados
+// Deja pasar solo a esos roles
 export const permitir = (...roles: Rol[]): RequestHandler => (req, res, next) =>
   roles.includes(req.usuario.rol)
     ? next()
     : void res.status(403).json({ error: 'No tenés permiso para hacer esto.' });
 
-// ¿Puede ver datos clínicos (consultas, diagnósticos, antecedentes)?
+// Admin y médico ven datos clínicos, la secretaria no
 export const puedeVerDatosClinicos = (usuario: UsuarioSesion): boolean => usuario.rol === 'admin' || usuario.rol === 'medico';

@@ -1,11 +1,4 @@
-/* =====================================================================
-   FICHA DEL MÉDICO
-   ---------------------------------------------------------------------
-   - Datos y especialidades                (los modifica el admin)
-   - Horarios de atención = CUPOS de turnos (los modifica el admin)
-   - Ausencias / vacaciones: esos días no se dan turnos (admin y secretaría)
-   - Indicaciones que ve el paciente al sacar turno por la web (admin)
-   ===================================================================== */
+// Ficha del médico: datos, horarios, ausencias, indicaciones y acceso al panel
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api, mensajeDe } from '../servicios/api';
@@ -20,6 +13,7 @@ import AccesoAlPanel from '../componentes/AccesoAlPanel';
 import type { FormEvent, InputHTMLAttributes } from 'react';
 import type { Ausencia, CambioDeCampo, Especialidad, FichaMedico as DatosDeLaFicha, Horario, TurnoAfectado } from '../tipos';
 
+// Pantalla de la ficha del médico
 export default function FichaMedico() {
   const { id } = useParams();
   const usuario = useUsuario();
@@ -28,7 +22,7 @@ export default function FichaMedico() {
 
   if (ficha.cargando) return <main className="pagina"><Cargando /></main>;
   if (ficha.error) return <main className="pagina"><AvisoError>{ficha.error}</AvisoError></main>;
-  const m = ficha.datos; // null si es un médico nuevo
+  const m = ficha.datos; // null si es nuevo
   const admin = esAdmin(usuario);
 
   return (
@@ -72,10 +66,10 @@ export default function FichaMedico() {
   );
 }
 
-// Sugiere el código para la web: "Gastón Palacio" -> "gaston-palacio"
+// "Gastón Palacio" -> "gaston-palacio"
 const codigoDesde = (texto: string) => texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
-// Los datos del formulario del médico
+// datos del formulario
 type DatosFormulario = {
   titulo: string; nombre: string; apellido: string; codigo: string; dni: string; matricula: string;
   telefono: string; correo: string; foto: string; nota_publica: string; indicaciones: string;
@@ -83,6 +77,7 @@ type DatosFormulario = {
 };
 type CampoDeTexto = Exclude<keyof DatosFormulario, 'turnos_online' | 'activo' | 'maneja_recepcion' | 'especialidad_ids'>;
 
+// Formulario de datos del médico
 function DatosMedico({ medico, alGuardar }: { medico: DatosDeLaFicha | null; alGuardar: () => void }) {
   const navegar = useNavigate();
   const especialidades = useDatos<Especialidad[]>('/especialidades');
@@ -100,15 +95,17 @@ function DatosMedico({ medico, alGuardar }: { medico: DatosDeLaFicha | null; alG
   const cambiar = (campo: string) => (e: CambioDeCampo) => {
     const valor = (e.target as HTMLInputElement).type === 'checkbox' ? e.target.checked : e.target.value;
     const nuevo: DatosFormulario = { ...datos, [campo]: valor };
-    // Mientras sea nuevo, el código se arma solo con nombre y apellido
+    // si es nuevo, el código se arma solo
     if (!medico && (campo === 'nombre' || campo === 'apellido')) nuevo.codigo = codigoDesde(`${nuevo.nombre.split(' ')[0]} ${nuevo.apellido}`);
     setDatos(nuevo);
   };
+  // Marca o desmarca una especialidad
   const alternarEspecialidad = (eid: number) => setDatos({
     ...datos,
     especialidad_ids: datos.especialidad_ids.includes(eid) ? datos.especialidad_ids.filter((x) => x !== eid) : [...datos.especialidad_ids, eid],
   });
 
+  // Guarda los datos del médico
   async function guardar(e: FormEvent) {
     e.preventDefault();
     setError('');
@@ -165,11 +162,13 @@ function DatosMedico({ medico, alGuardar }: { medico: DatosDeLaFicha | null; alG
   );
 }
 
+// Editor de franjas horarias
 function EditorHorarios({ medico, alGuardar }: { medico: DatosDeLaFicha; alGuardar: () => void }) {
   const [franjas, setFranjas] = useState<Horario[]>(medico.horarios.map((h) => ({ ...h })));
   const [error, setError] = useState('');
   const cambiar = (i: number, campo: keyof Horario, valor: string) => setFranjas(franjas.map((f, j) => (j === i ? { ...f, [campo]: campo === 'dia_semana' ? Number(valor) : valor } : f)));
 
+  // Guarda los horarios
   async function guardar() {
     setError('');
     try {
@@ -203,11 +202,13 @@ function EditorHorarios({ medico, alGuardar }: { medico: DatosDeLaFicha; alGuard
   );
 }
 
+// Vacaciones y licencias
 function Ausencias({ medico, alCambiar }: { medico: DatosDeLaFicha; alCambiar: () => void }) {
   const [nueva, setNueva] = useState({ fecha_desde: hoy(), fecha_hasta: hoy(), motivo: '' });
   const [error, setError] = useState('');
-  const [afectados, setAfectados] = useState<TurnoAfectado[]>([]);   // turnos ya dados en esas fechas
+  const [afectados, setAfectados] = useState<TurnoAfectado[]>([]);
 
+  // Carga una ausencia
   async function agregar(e: FormEvent) {
     e.preventDefault();
     setError('');
@@ -219,6 +220,7 @@ function Ausencias({ medico, alCambiar }: { medico: DatosDeLaFicha; alCambiar: (
       alCambiar();
     } catch (err) { setError(mensajeDe(err)); }
   }
+  // Borra una ausencia
   async function quitar(a: Ausencia) {
     if (!await confirmar({ titulo: 'Quitar ausencia', mensaje: '¿Quitar esta ausencia? Esos días se vuelven a ofrecer cupos.', aceptar: 'Quitar', peligro: true })) return;
     try { await api.delete(`/medicos/${medico.id}/ausencias/${a.id}`); avisarListo('Ausencia quitada.'); alCambiar(); } catch (err) { setError(mensajeDe(err)); }
@@ -246,9 +248,11 @@ function Ausencias({ medico, alCambiar }: { medico: DatosDeLaFicha; alCambiar: (
   );
 }
 
+// Indicaciones para los pacientes
 export function Indicaciones({ medico }: { medico: { id: number; indicaciones: string | null } }) {
   const [texto, setTexto] = useState(medico.indicaciones || '');
   const [estado, setEstado] = useState('');
+  // Guarda las indicaciones
   async function guardar() {
     setEstado('');
     try { await api.put(`/medicos/${medico.id}/indicaciones`, { indicaciones: texto }); setEstado(''); avisarListo('Indicaciones guardadas.'); } catch (e) { setEstado(mensajeDe(e)); }
@@ -264,8 +268,7 @@ export function Indicaciones({ medico }: { medico: { id: number; indicaciones: s
   );
 }
 
-// Cuánto duran DE VERDAD sus consultas (desde que llama al paciente hasta que termina),
-// para saber si conviene cambiar la duración del turno. Últimos 60 días.
+// Cuánto duran de verdad sus consultas (últimos 60 días)
 function DuracionReal({ medico }: { medico: DatosDeLaFicha }) {
   const real = medico.duracion_real;
   if (!real?.consultas || real.promedio_min === null) return null;

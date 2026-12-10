@@ -1,26 +1,9 @@
-/* =====================================================================
-   VALIDACIÓN DE LOS DATOS QUE LLEGAN DE LOS FORMULARIOS
-   ---------------------------------------------------------------------
-   Nunca se confía en lo que manda el navegador: todo se revisa acá antes
-   de llegar a la base de datos.
+// Validación de lo que llega de los formularios (nunca confiar en el navegador)
+// Ej: leerCampos(req.body, { dni: { tipo: 'dni', obligatorio: true } })
 
-   Uso:
-     const datos = leerCampos(req.body, {
-       dni:    { tipo: 'dni', obligatorio: true },
-       nombre: { tipo: 'texto', max: 100, obligatorio: true },
-     });
-   Devuelve solo esos campos, limpios. Si algo está mal, lanza un
-   ErrorDeDatos con un mensaje que se le muestra al usuario.
-
-   TypeScript deduce el tipo de cada campo a partir de su regla:
-     entero -> number, booleano -> boolean, opcion -> uno de sus valores,
-     el resto -> string.
-     Si no es obligatorio, además puede ser null.
-   ===================================================================== */
-
-// Error "esperable": se muestra el mensaje tal cual al usuario
+// Error con mensaje para mostrarle al usuario
 export class ErrorDeDatos extends Error {
-  estado: number; // 400 = datos mal cargados, 403 = sin permiso, 404 = no existe, 409 = conflicto
+  estado: number; // 400, 403, 404 o 409
 
   constructor(mensaje: string, estado = 400) {
     super(mensaje);
@@ -33,31 +16,30 @@ export type TipoDeCampo = 'texto' | 'dni' | 'correo' | 'usuario' | 'fecha' | 'ho
 export type Regla = {
   tipo: TipoDeCampo;
   obligatorio?: boolean;
-  nombre?: string;               // cómo se llama el campo en los mensajes
-  max?: number;                  // texto: largo máximo · entero: valor máximo
-  min?: number;                  // entero: valor mínimo
-  valores?: readonly string[];   // opcion: los valores permitidos
-  porDefecto?: boolean;          // booleano: valor si no viene
+  nombre?: string;               // nombre para los mensajes
+  max?: number;
+  min?: number;
+  valores?: readonly string[];   // para tipo opcion
+  porDefecto?: boolean;
 };
 
 export type Reglas = Record<string, Regla>;
 
-// Tipo del valor limpio según la regla
-// (una "opcion" toma el tipo de sus valores: ['F', 'M', 'X'] -> 'F' | 'M' | 'X')
+// tipo del valor según la regla
 type ValorDe<R extends Regla> =
   R extends { tipo: 'opcion'; valores: readonly (infer V)[] } ? V
     : R['tipo'] extends 'entero' ? number
       : R['tipo'] extends 'booleano' ? boolean
         : string;
 
-// Los datos que devuelve leerCampos: obligatorios y booleanos nunca son null
+// lo que devuelve leerCampos (los obligatorios nunca son null)
 export type DatosLeidos<RR extends Reglas> = {
   [K in keyof RR]: RR[K] extends { tipo: 'booleano' } | { obligatorio: true }
     ? ValorDe<RR[K]>
     : ValorDe<RR[K]> | null;
 };
 
-// Cada formato devuelve [valorLimpio] o [null, "qué está mal"]
+// cada formato devuelve [valor] o [null, "qué está mal"]
 type Resultado = [unknown] | [null, string];
 
 const FORMATOS: Record<TipoDeCampo, (v: unknown, regla: Regla) => Resultado> = {
@@ -67,7 +49,7 @@ const FORMATOS: Record<TipoDeCampo, (v: unknown, regla: Regla) => Resultado> = {
     return [texto];
   },
   dni: (v) => {
-    // Acepta "12.345.678" o "12 345 678"; una letra NO se borra en silencio (sería otro DNI)
+    // acepta puntos y espacios, pero no letras
     const dni = String(v).trim().replace(/[.\s-]/g, '');
     return /^\d{7,8}$/.test(dni) ? [dni] : [null, 'debe tener 7 u 8 números, sin letras'];
   },
@@ -75,7 +57,7 @@ const FORMATOS: Record<TipoDeCampo, (v: unknown, regla: Regla) => Resultado> = {
     const correo = String(v).toLowerCase();
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo) && correo.length <= 150 ? [correo] : [null, 'no es un correo válido'];
   },
-  // Nombre de usuario para entrar al panel: "lgomez", "laura.diaz" (sin espacios ni @)
+  // nombre de usuario tipo "lgomez"
   usuario: (v) => {
     const usuario = String(v).toLowerCase();
     return /^[a-z0-9._-]{3,40}$/.test(usuario)
@@ -106,8 +88,7 @@ const FORMATOS: Record<TipoDeCampo, (v: unknown, regla: Regla) => Resultado> = {
   },
 };
 
-// "const" hace que TypeScript recuerde cada regla tal cual se escribió
-// (tipo: 'entero', obligatorio: true...) para deducir el tipo de los datos.
+// Revisa y limpia los campos del formulario según las reglas
 export function leerCampos<const RR extends Reglas>(cuerpo: unknown, reglas: RR): DatosLeidos<RR> {
   const entrada = (cuerpo ?? {}) as Record<string, unknown>;
   const datos: Record<string, unknown> = {};
@@ -128,7 +109,7 @@ export function leerCampos<const RR extends Reglas>(cuerpo: unknown, reglas: RR)
   return datos as DatosLeidos<RR>;
 }
 
-// Número de id que viene en la dirección (/pacientes/15)
+// Lee el id de la URL (/pacientes/15)
 export function leerId(valor: unknown): number {
   const id = Number(valor);
   if (!Number.isInteger(id) || id <= 0) throw new ErrorDeDatos('Identificador inválido.', 404);

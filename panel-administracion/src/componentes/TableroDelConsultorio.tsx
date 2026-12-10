@@ -1,27 +1,17 @@
-/* =====================================================================
-   TABLERO DEL CONSULTORIO (recepción, solo HOY)
-   ---------------------------------------------------------------------
-   Una tarjeta por médico con sus pacientes del día, por color:
-     VERDE  en consulta ahora (el médico lo llamó)
-     ROJO   ya llegó y está esperando ser atendido
-     AZUL   ya fue atendido
-   Arriba de cada tarjeta dice si el médico está libre y a quién hay que
-   hacer pasar. Los que todavía no llegaron se cuentan aparte.
-   Usa la misma lista de turnos que la pantalla "Turnos" (no pide nada nuevo).
-   ===================================================================== */
+// Tablero del consultorio: quién está adentro, quién espera y el atraso
 import { useState } from 'react';
 import { nombrePaciente } from '../utilidades/formato';
 import { activarSonido, destrabarSonido, sonarAviso, sonidoActivado } from '../utilidades/sonido';
 import type { Turno } from '../tipos';
 
-// El primero que espera (por horario): a ese hay que hacer pasar
+// El próximo a hacer pasar
 export const siguienteEnEspera = (turnos: Turno[], medicoId: number) =>
   turnos.filter((t) => t.medico_id === medicoId && t.estado === 'en_espera').sort((a, b) => a.hora.localeCompare(b.hora))[0];
 
 const COLOR = { atendiendo: ['chip-consulta', 'en consulta'], en_espera: ['chip-espera', 'esperando'], atendido: ['chip-atendido', 'ya atendido'] } as const;
 const ORDEN = ['atendiendo', 'en_espera', 'atendido'] as const;
 
-// Prender o apagar el "din-don" de los avisos (al prenderlo suena una vez, para probar el volumen)
+// Botón para prender o apagar el sonido
 function BotonSonido() {
   const [activo, setActivo] = useState(sonidoActivado);
   const cambiar = () => {
@@ -37,8 +27,9 @@ function BotonSonido() {
   );
 }
 
+// Tarjetas de cada consultorio
 export default function TableroDelConsultorio({ turnos }: { turnos: Turno[] }) {
-  // Un médico cuyo único turno del día está anulado no tiene nada que mostrar
+  // si solo tiene anulados no se muestra
   const medicos = [...new Map(turnos.filter((t) => t.estado !== 'cancelado').map((t) => [t.medico_id, t.medico])).entries()];
   return (
     <section className="tablero" aria-label="Tablero del consultorio">

@@ -1,17 +1,5 @@
-/* =====================================================================
-   RUTAS PÚBLICAS: las usa la página web para que el paciente saque turno
-   (sin iniciar sesión). Todas empiezan con /api/publico
-   ---------------------------------------------------------------------
-   GET  /medicos                       médicos con turnos online, agrupados por especialidad
-   GET  /pacientes/:dni                nombre del paciente (para confirmar que es él)
-   GET  /medicos/:codigo/ocupados      horarios NO disponibles de una fecha (?fecha=AAAA-MM-DD)
-   GET  /medicos/:codigo/indicaciones  texto que el médico deja para sus pacientes
-   GET  /feriados                      feriados de los próximos 90 días { "AAAA-MM-DD": "Navidad" }
-   POST /turnos                        reserva un turno
-
-   Como cualquiera puede llamarlas, solo devuelven lo mínimo y tienen un
-   límite de pedidos por minuto (para frenar abusos).
-   ===================================================================== */
+// Rutas públicas (/api/publico): las usa la web para sacar turno sin login.
+// Devuelven lo mínimo y tienen límite de pedidos.
 import { Router } from 'express';
 import type { Medico } from '../tipos.ts';
 import rateLimit from 'express-rate-limit';
@@ -31,16 +19,17 @@ const limiteConsultas = rateLimit({ windowMs: 60_000, limit: 120, message: { err
 const limiteReservas = rateLimit({ windowMs: 60_000, limit: 10, message: { error: 'Demasiados intentos. Esperá un minuto.' } });
 rutas.use(limiteConsultas);
 
+// Busca el médico por su código de la web
 async function medicoPorCodigo(codigo: unknown): Promise<Medico> {
   const medico = await medicosBD.buscarPorCodigo(String(codigo));
   if (!medico || !medico.turnos_online) throw new ErrorDeDatos('Médico no encontrado.', 404);
   return medico;
 }
 
-// Médicos con la misma forma que usaba la página (antes en src/datos/medicos.ts)
+// Médicos con turnos online, como los espera la página
 rutas.get('/medicos', async (req, res) => {
   const medicos = await medicosBD.listarParaPaginaPublica();
-  // Forma de cada médico para la página (la misma que usa pagina-publica/src/api/turnos.ts)
+  // forma que usa la página
   type MedicoDeLaPagina = {
     id: string; nombre: string; inicial: string; foto: string | null; horario: string;
     nota: string | null; horas: Record<number, [string, string][]>; duracionMin: number;
@@ -48,7 +37,7 @@ rutas.get('/medicos', async (req, res) => {
   const medicosPorEspecialidad: Record<string, MedicoDeLaPagina[]> = {};
 
   for (const m of medicos) {
-    const horas: MedicoDeLaPagina['horas'] = {}; // { díaDeLaSemana: [["16:00","20:30"], ...] }
+    const horas: MedicoDeLaPagina['horas'] = {};
     for (const h of m.horarios) (horas[h.dia_semana] ||= []).push([h.hora_inicio, h.hora_fin]);
 
     const paraLaPagina: MedicoDeLaPagina = {
@@ -68,7 +57,7 @@ rutas.get('/medicos', async (req, res) => {
   res.json({ especialidades: Object.keys(medicosPorEspecialidad).sort(), medicosPorEspecialidad });
 });
 
-// Solo nombre y apellido: lo justo para que el paciente confirme que es él
+// Nombre del paciente por DNI (solo nombre y apellido)
 rutas.get('/pacientes/:dni', async (req, res) => {
   const { dni } = leerCampos(req.params, { dni: { tipo: 'dni', obligatorio: true, nombre: 'DNI' } });
   const paciente = await pacientesBD.obtenerPorDni(dni);
@@ -76,7 +65,7 @@ rutas.get('/pacientes/:dni', async (req, res) => {
   res.json({ dni: paciente.dni, nombre: paciente.nombre, apellido: paciente.apellido });
 });
 
-// Horarios que NO se pueden reservar ese día (ocupados, pasados o por ausencia del médico)
+// Horarios que no se pueden reservar ese día
 rutas.get('/medicos/:codigo/ocupados', async (req, res) => {
   const { fecha } = leerCampos(req.query, { fecha: { tipo: 'fecha', obligatorio: true } });
   const medico = await medicoPorCodigo(req.params.codigo);
@@ -84,18 +73,20 @@ rutas.get('/medicos/:codigo/ocupados', async (req, res) => {
   res.json(cupos.filter((hora) => !libres.includes(hora)));
 });
 
+// Indicaciones del médico
 rutas.get('/medicos/:codigo/indicaciones', async (req, res) => {
   const medico = await medicoPorCodigo(req.params.codigo);
   res.json({ texto: medico.indicaciones || '' });
 });
 
-// La página marca estos días como "FERIADO" en el calendario (y el servidor no da cupos)
+// Feriados para marcar en el calendario
 rutas.get('/feriados', async (req, res) => {
   const hoy = fechaDeHoy();
   const feriados = await feriadosBD.listar(hoy, sumarDias(hoy, 90));
   res.json(Object.fromEntries(feriados.map((f) => [f.fecha, f.nombre])));
 });
 
+// Reservar turno desde la web
 rutas.post('/turnos', limiteReservas, async (req, res) => {
   const datos = leerCampos(req.body, {
     dni: { tipo: 'dni', obligatorio: true, nombre: 'DNI' },

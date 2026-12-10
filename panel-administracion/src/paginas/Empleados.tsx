@@ -1,4 +1,4 @@
-/* EMPLEADOS (solo admin): secretaría, limpieza, mantenimiento, etc. */
+// Empleados (solo admin)
 import { useState } from 'react';
 import { api, mensajeDe } from '../servicios/api';
 import { useDatos } from '../utilidades/useDatos';
@@ -10,18 +10,18 @@ import type { FormEvent, InputHTMLAttributes } from 'react';
 import type { CambioDeCampo, Empleado } from '../tipos';
 
 const PUESTOS = ['Secretaria', 'Recepción', 'Limpieza', 'Mantenimiento', 'Enfermería', 'Administración'];
-// Puestos que trabajan con el panel (recepción y administración). El resto del personal
-// (limpieza, mantenimiento…) no necesita usuario: no se le ofrece "Darle acceso".
+// Si el puesto usa el panel (limpieza o mantenimiento no)
 const usaElPanel = (puesto = '') => /secretar|recepci|administr/.test(puesto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase());
 
-// Los datos del formulario: textos, salvo «activo» (casilla)
+// datos del formulario
 type DatosEmpleado = { nombre: string; apellido: string; dni: string; puesto: string; telefono: string; correo: string; fecha_ingreso: string; activo: boolean };
 
 const VACIO: DatosEmpleado = { nombre: '', apellido: '', dni: '', puesto: '', telefono: '', correo: '', fecha_ingreso: '', activo: true };
 
+// Pantalla de empleados
 export default function Empleados() {
   const empleados = useDatos<Empleado[]>('/empleados');
-  const [editando, setEditando] = useState<Empleado | 'nuevo' | null>(null); // null, 'nuevo' o el empleado
+  const [editando, setEditando] = useState<Empleado | 'nuevo' | null>(null);
   const lista = empleados.datos || [];
   const sinUsuario = lista.filter((e) => e.activo && !e.usuario_id && usaElPanel(e.puesto)).length;
 
@@ -65,6 +65,7 @@ export default function Empleados() {
   );
 }
 
+// Formulario de alta o edición
 function FormularioEmpleado({ empleado, alTerminar }: { empleado: Empleado | null; alTerminar: () => void }) {
   const [datos, setDatos] = useState<DatosEmpleado>(() => {
     if (!empleado) return VACIO;
@@ -78,6 +79,7 @@ function FormularioEmpleado({ empleado, alTerminar }: { empleado: Empleado | nul
   const [error, setError] = useState('');
   const cambiar = (campo: string) => (e: CambioDeCampo) => setDatos({ ...datos, [campo]: (e.target as HTMLInputElement).type === 'checkbox' ? e.target.checked : e.target.value });
 
+  // Guarda el empleado
   async function guardar(e: FormEvent) {
     e.preventDefault();
     setError('');
@@ -89,6 +91,7 @@ function FormularioEmpleado({ empleado, alTerminar }: { empleado: Empleado | nul
     } catch (err) { setError(mensajeDe(err)); }
   }
 
+  // Arma un campo de texto
   const texto = (campo: Exclude<keyof DatosEmpleado, 'activo'>, etiqueta: string, extra: InputHTMLAttributes<HTMLInputElement> = {}) => (
     <Campo etiqueta={etiqueta} id={`e-${campo}`}><input id={`e-${campo}`} className="entrada" value={datos[campo]} onChange={cambiar(campo)} {...extra} /></Campo>
   );

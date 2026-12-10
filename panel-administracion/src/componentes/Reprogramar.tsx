@@ -1,13 +1,4 @@
-/* =====================================================================
-   REPROGRAMAR UN TURNO (recepción)
-   ---------------------------------------------------------------------
-   Pasa el turno a otro día, horario o médico, sin anularlo y dar uno
-   nuevo. Sirve para:
-     - el paciente que llama para cambiar el día,
-     - el que prefiere atenderse con otro médico,
-     - el que no vino y pide otro turno,
-     - los turnos que quedaron en un feriado o en una ausencia del médico.
-   ===================================================================== */
+// Reprogramar un turno: otro día, hora o médico
 import { useEffect, useState } from 'react';
 import { api, mensajeDe } from '../servicios/api';
 import { useDatos } from '../utilidades/useDatos';
@@ -17,8 +8,9 @@ import { ElegirDiaYHora } from './DarTurno';
 import { avisarListo } from './Notificaciones';
 import type { Medico, Turno } from '../tipos';
 
+// Ventana de reprogramar
 export default function Reprogramar({ turno, alTerminar }: { turno: Turno; alTerminar: (cambio: boolean) => void }) {
-  // Arranca en el día del turno si todavía no pasó; si ya pasó (no vino), en hoy
+  // arranca en el día del turno, o en hoy si ya pasó
   const [fecha, setFecha] = useState(turno.fecha >= hoy() ? turno.fecha : hoy());
   const [hora, setHora] = useState('');
   const [error, setError] = useState('');
@@ -31,13 +23,14 @@ export default function Reprogramar({ turno, alTerminar }: { turno: Turno; alTer
   const activos = (medicos.datos || []).filter((m) => m.activo || m.id === turno.medico_id);
   const medico = activos.find((m) => String(m.id) === medicoId);
   const cambiaDeMedico = medicoId !== String(turno.medico_id);
-  // Si el nuevo médico atiende varias especialidades y no la que tenía el turno, hay que elegir
+  // si el médico nuevo tiene varias especialidades, hay que elegir
   const hayQueElegirEspecialidad = cambiaDeMedico && medico !== undefined && medico.especialidades.length > 1
     && !medico.especialidades.some((e) => e.id === turno.especialidad_id);
 
   useEffect(() => setHora(''), [fecha, medicoId]);
   useEffect(() => setEspecialidadId(''), [medicoId]);
 
+  // Guarda el cambio
   async function guardar() {
     setGuardando(true);
     setError('');
@@ -51,7 +44,7 @@ export default function Reprogramar({ turno, alTerminar }: { turno: Turno; alTer
     } catch (e) {
       setError(mensajeDe(e));
       setGuardando(false);
-      setRecargar((n) => n + 1); // por si otro tomó ese cupo mientras tanto
+      setRecargar((n) => n + 1); // por si alguien lo tomó recién
     }
   }
 

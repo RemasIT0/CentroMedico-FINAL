@@ -1,5 +1,4 @@
-// Entrada de la página de turnos (especialidadesturnos.html).
-// Primero trae del servidor los médicos y sus horarios; después muestra el asistente.
+// Arranque de la página de turnos (primero trae los médicos)
 import { createRoot } from 'react-dom/client';
 import './estilos';
 import Turnos from './turnos/Turnos';

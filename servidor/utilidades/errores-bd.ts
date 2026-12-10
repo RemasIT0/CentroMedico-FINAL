@@ -1,15 +1,7 @@
-/* =====================================================================
-   TRADUCCIÓN DE LOS ERRORES DE LA BASE DE DATOS A MENSAJES CLAROS
-   ---------------------------------------------------------------------
-   Cuando la base rechaza algo (un DNI repetido, un cupo ya tomado...)
-   devuelve un código técnico. Acá se convierte en un mensaje para el
-   usuario. Códigos de PostgreSQL:
-     23505  valor repetido (UNIQUE)
-     23503  está siendo usado por otro registro (FOREIGN KEY)
-     23514  no cumple una regla (CHECK)
-   ===================================================================== */
+// Pasa los errores de postgres a mensajes entendibles
+// 23505 = repetido, 23503 = lo usa otra tabla, 23514 = no cumple un CHECK
 
-// Nombre de la regla (índice o restricción) -> mensaje
+// nombre de la restricción -> mensaje
 const MENSAJES_REPETIDO: Record<string, string> = {
   turnos_cupo_unico: 'Ese horario ya fue reservado. Elegí otro.',
   consultas_turno_id_key: 'Este turno ya tiene su consulta registrada.',
@@ -27,10 +19,9 @@ const MENSAJES_REPETIDO: Record<string, string> = {
   feriados_fecha_key: 'Esa fecha ya está cargada como feriado.',
 };
 
-// Lo que trae un error de PostgreSQL (librería pg)
 type ErrorDePostgres = { code?: string; constraint?: string };
 
-// Devuelve { estado, mensaje } si es un error conocido, o null si no
+// Traduce el error, o null si no es uno conocido
 export function traducirErrorDeBaseDeDatos(error: ErrorDePostgres): { estado: number; mensaje: string } | null {
   switch (error.code) {
     case '23505':

@@ -4,21 +4,20 @@ import { CONFIG } from '../api/turnos';
 
 const SECCIONES = [['Inicio', ''], ['Servicios', '#servicios'], ['Profesionales', '#profesionales'], ['Contacto', '#contacto']];
 
-// Encabezado de las dos páginas. En la página de turnos ("azul") tiene fondo azul;
-// en el inicio es blanco, fijo arriba y marca más la sombra al bajar.
+// Encabezado (azul en turnos, blanco en el inicio)
 export default function Encabezado({ azul = false }) {
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [bajo, setBajo] = useState(false);
 
   useEffect(() => {
+    // Marca si ya bajó un poco
     const alBajar = () => setBajo(window.scrollY > 20);
     alBajar();
     window.addEventListener('scroll', alBajar, { passive: true });
     return () => window.removeEventListener('scroll', alBajar);
   }, []);
 
-  // En el inicio los enlaces bajan a la sección; en turnos llevan al inicio.
-  // Con el menú de celular abierto: primero se cierra y después se baja (sin saltos).
+  // en el inicio baja a la sección, en turnos vuelve al inicio
   const irA = (e: MouseEvent<HTMLAnchorElement>, ancla: string) => {
     if (azul || !menuAbierto) return setMenuAbierto(false);
     e.preventDefault();
@@ -59,7 +58,7 @@ export default function Encabezado({ azul = false }) {
           </ul>
 
           <div className="flex max-lg:flex-col max-lg:self-stretch items-center max-lg:items-stretch gap-2.5 max-lg:mt-[25px]">
-            {/* Lleva al ingreso del panel de administración (pide correo y contraseña) */}
+            {/* link al panel */}
             <a href={CONFIG.urlPanelAdmin}
               className={`inline-flex items-center justify-center gap-1.5 rounded-[14px] border-2 px-5 py-3 font-semibold transition-all duration-300 hover:-translate-y-0.5 max-lg:py-3.5 max-lg:text-lg max-lg:bg-white max-lg:text-bootstrap max-lg:border-white
                 ${azul ? 'border-white/75 text-white hover:bg-white/15 hover:border-white' : 'border-bootstrap bg-white text-bootstrap hover:bg-[#eef4ff] hover:border-[#0b5ed7] hover:text-[#0b5ed7]'}`}>

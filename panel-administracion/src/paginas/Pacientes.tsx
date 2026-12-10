@@ -1,7 +1,4 @@
-/* =====================================================================
-   PACIENTES: buscador y alta de pacientes.
-   El médico solo encuentra a sus pacientes (lo controla el servidor).
-   ===================================================================== */
+// Buscador de pacientes
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUsuario, esRecepcion } from '../sesion/ContextoSesion';
@@ -11,6 +8,7 @@ import { AvisoError, Cargando, Vacio, Ventana } from '../componentes/Basicos';
 import FormularioPaciente from '../componentes/FormularioPaciente';
 import type { PacienteResumen } from '../tipos';
 
+// Pantalla de pacientes
 export default function Pacientes() {
   const usuario = useUsuario();
   const navegar = useNavigate();
@@ -18,7 +16,7 @@ export default function Pacientes() {
   const [buscado, setBuscado] = useState('');
   const [nuevo, setNuevo] = useState(false);
 
-  // Espera a que se deje de escribir para buscar (no pide en cada tecla)
+  // espera a que termine de escribir
   useEffect(() => {
     const espera = setTimeout(() => setBuscado(texto.trim()), 300);
     return () => clearTimeout(espera);

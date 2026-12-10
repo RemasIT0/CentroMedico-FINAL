@@ -11,17 +11,10 @@ import PasoMedico from './PasoMedico';
 import PasoFechaHora from './PasoFechaHora';
 import PasoConfirmar from './PasoConfirmar';
 
-/* =====================================================================
-   ASISTENTE DE TURNOS: 1 DNI -> 2 Especialidad -> 3 Médico -> 4 Fecha y hora -> 5 Confirmar.
-   El DNI SIEMPRE se pide primero.
+// Asistente de turnos: DNI, especialidad, médico, fecha y hora, confirmar.
+// Si viene ?especialidad= o ?medico= en la URL, saltea esos pasos.
 
-   PRESELECCIÓN DESDE EL INICIO (parámetros en la URL):
-     ?especialidad=cardiologia   -> después del DNI salta a elegir médico (paso 3)
-     ?medico=gerardo-palacio     -> después del DNI salta a fecha y hora (paso 4)
-   Si el valor no coincide con ningún dato, se ignora.
-   ===================================================================== */
-
-// Lo elegido hasta ahora (lo usa el paso 5 para mostrar el resumen)
+// lo elegido hasta ahora
 export type TurnoEnCurso = {
   paciente: Paciente | null; dni: string; especialidad: string;
   medico: MedicoWeb | null; fecha: string; hora: string;
@@ -29,6 +22,7 @@ export type TurnoEnCurso = {
 
 const NOMBRES_PASOS = ['DNI', 'Especialidad', 'Médico', 'Fecha/Hora', 'Confirmar'];
 
+// Maneja los pasos del asistente
 export default function Turnos() {
   const [preseleccion, setPreseleccion] = useState(leerPreseleccion);
   const [paso, setPaso] = useState(1);
@@ -38,21 +32,20 @@ export default function Turnos() {
   const [fecha, setFecha] = useState('');
   const [hora, setHora] = useState('');
   const [confirmado, setConfirmado] = useState(false);
-  // Contadores que avisan a cada paso que tiene que volver a cargarse
-  const [vez, setVez] = useState(0);             // cambia cada vez que se cambia de paso
+  // contadores para recargar los pasos
+  const [vez, setVez] = useState(0);
   const [recargaDias, setRecargaDias] = useState(0);
   const [recargaHoras, setRecargaHoras] = useState(0);
   const [reinicios, setReinicios] = useState(0);
   const [sinTransicion, setSinTransicion] = useState(false);
 
-  const pasoActual = useRef(1); // paso al momento de llamar a irAlPaso (dentro de setTimeout)
+  const pasoActual = useRef(1);
   const asistente = useRef<HTMLDivElement>(null);
   const pantallas = useRef<(HTMLDivElement | null)[]>([]);
 
   const irAlPaso = useCallback((destino: number) => {
     const desde = pasoActual.current;
-    // Al llegar al paso 4 desde atrás se vuelven a calcular los días;
-    // al volver desde el paso 5 se conservan día y hora, y se recargan los horarios.
+    // al paso 4 desde atrás recalcula días; desde el 5 solo recarga horarios
     if (destino === 4 && desde < 4) {
       setFecha(''); setHora('');
       setRecargaDias((n) => n + 1);
@@ -63,7 +56,7 @@ export default function Turnos() {
     setVez((n) => n + 1);
   }, []);
 
-  // Al cambiar de paso: la pantalla nueva arranca desde arriba y el asistente queda a la vista
+  // al cambiar de paso, sube hasta el asistente
   useEffect(() => {
     if (!vez) return;
     const pantalla = pantallas.current[paso - 1];
@@ -75,7 +68,7 @@ export default function Turnos() {
     }
   }, [vez, paso]);
 
-  // Paso 1 -> encontró al paciente: saltea los pasos que ya se eligieron en el inicio
+  // encontró al paciente: saltea lo que ya vino elegido
   function alEncontrarPaciente(encontrado: Paciente) {
     setPaciente(encontrado);
     if (preseleccion.especialidad) setEspecialidad(preseleccion.especialidad);
@@ -87,32 +80,35 @@ export default function Turnos() {
     }
   }
 
+  // Elige especialidad y pasa al 3
   function elegirEspecialidad(nombre: string) {
     if (nombre !== especialidad) setMedico(null);
     setEspecialidad(nombre);
     setTimeout(() => irAlPaso(3), 300);
   }
 
+  // Elige médico y pasa al 4
   function elegirMedico(elegido: MedicoWeb) {
     setMedico(elegido);
     setTimeout(() => irAlPaso(4), 300);
   }
 
-  // El turno que se está armando (en el paso 5 ya tiene todo elegido)
+  // el turno armado
   const turno: TurnoEnCurso = { paciente, dni: paciente?.dni ?? '', especialidad, medico, fecha, hora };
 
-  // Para el comprobante: en el paso 5 el paciente y el médico ya están elegidos
+  // datos para el PDF
   const comprobante = () => descargarComprobante({ ...turno, paciente: paciente!, medico: medico! });
 
+  // Guarda el turno
   async function confirmarTurno() {
     await api.guardarTurno({ dni: paciente!.dni, especialidad, medicoId: medico!.id, medicoNombre: medico!.nombre, fecha, hora });
     comprobante();
     setConfirmado(true);
   }
 
-  // "Sacar otro turno": vuelve al paso 1 con todo vacío (y sin la preselección del inicio)
+  // Sacar otro turno: vuelve al paso 1 vacío
   function reiniciar() {
-    setSinTransicion(true); // el paso 5 desaparece de golpe, sin superponerse con el 1
+    setSinTransicion(true);
     setPaciente(null); setEspecialidad(''); setMedico(null); setFecha(''); setHora('');
     setConfirmado(false);
     setPreseleccion({ especialidad: null, medico: null });
@@ -122,6 +118,7 @@ export default function Turnos() {
     requestAnimationFrame(() => requestAnimationFrame(() => setSinTransicion(false)));
   }
 
+  // Vuelve un paso
   const atras = () => irAlPaso(Math.max(1, paso - 1));
 
   const pasos = [
@@ -147,7 +144,7 @@ export default function Turnos() {
             </p>
           )}
 
-          {/* Recuadro blanco: cada paso ocupa todo el recuadro y tiene su propio scroll */}
+          {/* recuadro de los pasos */}
           <div className="relative min-h-[clamp(440px,calc(100vh-190px),680px)] overflow-hidden rounded-[20px] bg-white shadow-[0_15px_40px_rgba(0,58,135,0.12)] min-[481px]:min-h-[clamp(460px,calc(100vh-200px),680px)] min-[769px]:min-h-[clamp(500px,calc(100vh-230px),680px)]">
             {pasos.map((contenido, i) => (
               <div key={i} ref={(el) => { pantallas.current[i] = el; }}
@@ -165,11 +162,11 @@ export default function Turnos() {
   );
 }
 
-// Barra de progreso con los 5 pasos
+// Barra de progreso
 function BarraDePasos({ paso, confirmado }: { paso: number; confirmado: boolean }) {
   return (
     <div className="relative mb-7 flex justify-between">
-      {/* Línea gris de fondo y línea azul de progreso, del centro del paso 1 al del 5 */}
+      {/* línea gris y línea azul de avance */}
       <div className="absolute top-[18px] right-[10%] left-[10%] z-[1] h-1.5 rounded-[3px] bg-borde">
         <div className="h-full rounded-[3px] bg-gradient-to-r from-azul to-acento transition-[width] duration-500 ease-[cubic-bezier(0.4,0,0.2,1)]"
           style={{ width: `${((paso - 1) / (NOMBRES_PASOS.length - 1)) * 100}%` }} />

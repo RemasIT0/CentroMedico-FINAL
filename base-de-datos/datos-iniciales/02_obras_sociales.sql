@@ -1,8 +1,4 @@
--- =====================================================================
--- DATOS INICIALES: OBRAS SOCIALES
--- ---------------------------------------------------------------------
--- Lista tomada del panel anterior. Se puede ejecutar más de una vez.
--- =====================================================================
+-- Obras sociales (se puede correr varias veces)
 
 INSERT INTO obras_sociales (nombre) VALUES
   ('Particular'), ('ACA SALUD'), ('AMFFA'), ('AMSTERDAN SALUD'), ('APLA'), ('APM'), ('ASISPRE'),

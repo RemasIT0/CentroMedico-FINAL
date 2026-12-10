@@ -1,9 +1,4 @@
-/* =====================================================================
-   MÉDICOS: los médicos del centro como fichas con foto.
-   ---------------------------------------------------------------------
-   Se filtran por nombre, especialidad, día que atienden y estado.
-   Cada ficha entera es un enlace a la ficha completa del médico.
-   ===================================================================== */
+// Lista de médicos con filtros
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useUsuario, esAdmin } from '../sesion/ContextoSesion';
@@ -12,11 +7,12 @@ import { DIAS, horarioEnTexto } from '../utilidades/formato';
 import { AvisoError, Cargando, Vacio } from '../componentes/Basicos';
 import type { Medico } from '../tipos';
 
-// Sin acentos y en minúscula, para que "gaston" encuentre "Gastón"
+// Saca acentos para buscar
 const normalizar = (texto: string) => texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-const DIAS_FILTRO = [1, 2, 3, 4, 5, 6];   // lunes a sábado
+const DIAS_FILTRO = [1, 2, 3, 4, 5, 6];
 const ESTADOS_FILTRO = [['activos', 'Activos'], ['inactivos', 'Inactivos'], ['todos', 'Todos']];
 
+// Pantalla de médicos
 export default function Medicos() {
   const usuario = useUsuario();
   const navegar = useNavigate();
@@ -28,7 +24,7 @@ export default function Medicos() {
   const [dia, setDia] = useState('');
   const [estado, setEstado] = useState('activos');
 
-  // Especialidades que tiene al menos un médico, para el selector
+  // especialidades para el filtro
   const especialidades = useMemo(() => {
     const todas = new Map(lista.flatMap((m) => m.especialidades.map((e) => [e.id, e.nombre])));
     return [...todas].sort((a, b) => a[1].localeCompare(b[1]));
@@ -41,6 +37,7 @@ export default function Medicos() {
     && (!dia || m.horarios.some((h) => String(h.dia_semana) === dia)));
 
   const hayFiltros = texto || especialidad || dia || estado !== 'activos';
+  // Borra los filtros
   const limpiar = () => { setTexto(''); setEspecialidad(''); setDia(''); setEstado('activos'); };
 
   return (
@@ -95,7 +92,7 @@ export default function Medicos() {
   );
 }
 
-// Miniperfil: foto, nombre, especialidad y cuándo atiende. Toda la ficha es el enlace.
+// Tarjetita de cada médico
 function FichaChica({ medico: m }: { medico: Medico }) {
   return (
     <Link to={`/medicos/${m.id}`} className={`ficha-medico${m.activo ? '' : ' inactiva'}`}>
@@ -115,8 +112,7 @@ function FichaChica({ medico: m }: { medico: Medico }) {
   );
 }
 
-// Foto del médico; si no tiene (o no carga), sus iniciales
-// Sirve con lo mínimo: nombre, apellido y foto (de la lista o de la ficha)
+// Foto del médico, o sus iniciales si no hay
 type ConFoto = { nombre: string; apellido: string; foto: string | null };
 
 export function FotoMedico({ medico, grande = false }: { medico: ConFoto; grande?: boolean }) {

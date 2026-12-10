@@ -1,20 +1,5 @@
-/* =====================================================================
-   RUTAS DE USUARIOS (solo admin). Empiezan con /api/usuarios
-   ---------------------------------------------------------------------
-   GET  /                  lista de usuarios
-   POST /                  crea un usuario { usuario, correo?, clave, rol, medico_id?, empleado_id? }
-   PUT  /:id               cambia nombre de usuario, correo, rol, activo y vínculo con médico/empleado
-   PATCH /:id/acceso       bloquea o devuelve el acceso al panel { activo } (nunca a un admin)
-   POST /:id/clave         le asigna una contraseña nueva (si la olvidó)
-
-   BLOQUEAR EL ACCESO: el usuario no se borra (queda su historial), pero no
-   puede entrar más. Si tenía la sesión abierta, la pierde en su próximo
-   pedido (requiereSesion vuelve a leer el usuario cada vez).
-   A un administrador NO se le puede bloquear el acceso: así nunca queda el
-   panel sin nadie que pueda administrarlo. Si hace falta, primero se le
-   cambia el rol.
-   GET  /:id/actividad     historial de lo que hizo ese usuario (lo más nuevo primero)
-   ===================================================================== */
+// Rutas de usuarios (/api/usuarios, solo admin)
+// Bloquear no borra al usuario, y a un admin no se lo puede bloquear
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import * as usuariosBD from '../consultas-bd/usuarios.ts';
@@ -32,28 +17,32 @@ const CAMPOS_ROL = {
 
 const CAMPOS_CUENTA = {
   usuario: { tipo: 'usuario', obligatorio: true, nombre: 'nombre de usuario' },
-  correo: { tipo: 'correo' },   // opcional: si lo tiene, también puede entrar con el correo
+  correo: { tipo: 'correo' },   // opcional
 } as const satisfies Reglas;
 
+// Revisa que la ficha no tenga ya otro usuario
 async function controlarVinculo(
   { rol, medico_id, empleado_id }: { rol: string; medico_id: number | null; empleado_id: number | null },
   usuarioId: number | null = null,
 ) {
   if (rol === 'medico' && !medico_id) throw new ErrorDeDatos('Un usuario médico tiene que estar vinculado a su ficha de médico.');
   if (medico_id && empleado_id) throw new ErrorDeDatos('Vinculalo a un médico o a un empleado, no a los dos.');
-  // Cada persona tiene un solo usuario: no se le "roba" la ficha a otro usuario
+  // un usuario por persona
   if (medico_id || empleado_id) {
     const otro = await usuariosBD.usuarioDeLaFicha({ medicoId: medico_id, empleadoId: empleado_id }, usuarioId);
     if (otro) throw new ErrorDeDatos(`Esa persona ya tiene usuario para el panel: ${otro}.`, 409);
   }
 }
 
+// Pide una contraseña de 8 caracteres o más
 function controlarClave(clave: string) {
   if (clave.length < 8) throw new ErrorDeDatos('La contraseña debe tener al menos 8 caracteres.');
 }
 
+// Lista de usuarios
 rutas.get('/', async (req, res) => res.json(await usuariosBD.listar()));
 
+// Crear usuario
 rutas.post('/', async (req, res) => {
   const datos = leerCampos(req.body, {
     ...CAMPOS_CUENTA,
@@ -70,6 +59,7 @@ rutas.post('/', async (req, res) => {
   res.status(201).json(usuario);
 });
 
+// Modificar usuario
 rutas.put('/:id', async (req, res) => {
   const id = leerId(req.params.id);
   const datos = leerCampos(req.body, { ...CAMPOS_CUENTA, ...CAMPOS_ROL, activo: { tipo: 'booleano' } });
@@ -87,6 +77,7 @@ rutas.put('/:id', async (req, res) => {
 
 const NO_SE_BLOQUEA_ADMIN = 'A un administrador no se le puede bloquear el acceso. Si hace falta, primero cambiale el rol.';
 
+// Bloquear o devolver el acceso
 rutas.patch('/:id/acceso', async (req, res) => {
   const id = leerId(req.params.id);
   const { activo } = leerCampos(req.body, { activo: { tipo: 'booleano', obligatorio: true } });
@@ -98,6 +89,7 @@ rutas.patch('/:id/acceso', async (req, res) => {
   res.json({ ok: true });
 });
 
+// Ponerle una contraseña nueva
 rutas.post('/:id/clave', async (req, res) => {
   const id = leerId(req.params.id);
   const { clave } = leerCampos(req.body, { clave: { tipo: 'texto', max: 100, obligatorio: true, nombre: 'contraseña' } });
@@ -107,6 +99,7 @@ rutas.post('/:id/clave', async (req, res) => {
   res.json({ ok: true });
 });
 
+// Lo que hizo ese usuario
 rutas.get('/:id/actividad', async (req, res) => {
   res.json(await listarDeUsuario(leerId(req.params.id)));
 });

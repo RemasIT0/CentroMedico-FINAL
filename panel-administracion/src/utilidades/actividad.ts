@@ -1,16 +1,10 @@
-/* =====================================================================
-   REGISTRO DE ACTIVIDAD EN PALABRAS
-   ---------------------------------------------------------------------
-   El servidor guarda cada acción como (acción, tabla, id, detalle).
-   Estas funciones lo convierten en frases como "Dio un turno a
-   Gómez, Ana María (10/12 14:30)" y en "hoy 15:02" / "hace 3 días".
-   ===================================================================== */
+// Pasa el registro de actividad a frases ("Dio un turno a...", "hace 3 días")
 import { ESTADOS, fechaLarga, hoy, sumarDias } from './formato';
 import type { Actividad, EstadoTurno } from '../tipos';
 
 const ZONA = 'America/Argentina/Tucuman';
 
-// Qué se tocó (el servidor guarda el nombre de la tabla)
+// nombre de cada tabla para mostrar
 const COSAS: Record<string, string> = {
   pacientes: 'el paciente', turnos: 'un turno', consultas: 'una consulta', antecedentes: 'un antecedente de',
   medicos: 'el médico', horarios_medico: 'los horarios de', ausencias_medico: 'una ausencia de',
@@ -19,14 +13,14 @@ const COSAS: Record<string, string> = {
 };
 const VERBOS: Record<string, string> = { crear: 'Cargó', modificar: 'Modificó', eliminar: 'Borró' };
 
-// Frase de una acción. "sobre" (a quién se refiere) viene del servidor.
+// Arma la frase de un movimiento
 export function describirMovimiento(a: Actividad): string {
   const quien = a.sobre ? ` ${a.sobre}` : '';
   if (a.accion === 'ingresar') return 'Entró al panel';
   if (a.tabla === 'consultas' && a.accion === 'crear') return `Registró la consulta de${quien || ' un paciente'}`;
   if (a.tabla === 'turnos' && a.accion === 'crear') return `Dio un turno a${quien || ' un paciente'}`;
   if (a.tabla === 'turnos' && a.accion === 'reprogramar') {
-    // detalle: "2026-12-10 14:00 -> 2026-12-14 16:00" (y " con Dr. Carrizo" si cambió de médico)
+    // detalle viene como "2026-12-10 14:00 -> 2026-12-14 16:00"
     const [, medico] = (a.detalle || '').split(' con ');
     const [antes, despues] = (a.detalle || '').split(' con ')[0].split(' -> ').map(diaYHora);
     return `Reprogramó el turno de${quien.replace(/ \(.*\)$/, '') || ' un paciente'}${antes && despues ? ` (${antes} → ${despues})` : ''}${medico ? `, ahora con ${medico}` : ''}`;
@@ -42,7 +36,7 @@ export function describirMovimiento(a: Actividad): string {
   }
   if (a.tabla === 'medicos' && a.detalle === 'Indicaciones para pacientes') return `Cambió las indicaciones de${quien}`;
   let frase = `${VERBOS[a.accion] || a.accion} ${COSAS[a.tabla] || a.tabla.replaceAll('_', ' ')}${quien}`;
-  if (!a.sobre) frase = frase.replace(/ de$/, '');   // "Borró una ausencia de" -> "Borró una ausencia"
+  if (!a.sobre) frase = frase.replace(/ de$/, '');
   if (a.tabla === 'ausencias_medico' && a.detalle) {
     const fechas = a.detalle.split(' al ').map((f) => f.split('-').reverse().slice(0, 2).join('/')).join(' al ');
     return `${frase} (${fechas})`;
@@ -57,7 +51,7 @@ function diaYHora(texto: string | undefined): string {
   return `${fecha.split('-').reverse().slice(0, 2).join('/')}${hora ? ` ${hora}` : ''}`;
 }
 
-// Ícono de cada tipo de acción
+// Ícono según la acción
 const ICONOS: Record<string, string> = {
   turnos: 'calendar-check', consultas: 'clipboard2-pulse', pacientes: 'person', antecedentes: 'clipboard2-pulse',
   medicos: 'person-badge', horarios_medico: 'clock', ausencias_medico: 'calendar-x', usuarios: 'key', feriados: 'calendar2-heart',
@@ -69,18 +63,19 @@ export function iconoMovimiento(a: Actividad): string {
   return ICONOS[a.tabla] || 'pencil';
 }
 
-// Día del registro en Tucumán: "AAAA-MM-DD"
+// Día del movimiento
 export const diaDe = (fecha: string) => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date(fecha));
+// Hora del movimiento
 export const horaDe = (fecha: string) => new Date(fecha).toLocaleTimeString('es-AR', { timeZone: ZONA, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
-// Título de cada día del historial: "Hoy", "Ayer" o "Lunes 7 de diciembre"
+// "Hoy", "Ayer" o "Lunes 7 de diciembre"
 export function nombreDelDia(dia: string): string {
   if (dia === hoy()) return 'Hoy';
   if (dia === sumarDias(hoy(), -1)) return 'Ayer';
   return fechaLarga(dia);
 }
 
-// "hoy 15:02", "ayer 09:10", "hace 3 días", o la fecha si pasó más de una semana
+// "hoy 15:02", "hace 3 días", etc.
 export function haceCuanto(fecha: string | null | undefined): string | null {
   if (!fecha) return null;
   const dia = diaDe(fecha);

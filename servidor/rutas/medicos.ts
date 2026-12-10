@@ -1,15 +1,4 @@
-/* =====================================================================
-   RUTAS DE MÉDICOS (panel). Empiezan con /api/medicos
-   ---------------------------------------------------------------------
-   GET    /                        lista de médicos
-   GET    /:id                     ficha: datos, especialidades, horarios y ausencias
-   POST   /                        crea un médico                    (admin)
-   PUT    /:id                     modifica sus datos                (admin)
-   PUT    /:id/horarios            reemplaza sus horarios (cupos)    (admin)
-   PUT    /:id/indicaciones        texto para sus pacientes          (admin o el propio médico)
-   POST   /:id/ausencias           carga vacaciones / licencia       (admin, secretaria)
-   DELETE /:id/ausencias/:ausenciaId
-   ===================================================================== */
+// Rutas de médicos (/api/medicos): ficha, horarios y ausencias
 import { Router } from 'express';
 import type { Medico } from '../tipos.ts';
 import * as medicosBD from '../consultas-bd/medicos.ts';
@@ -37,16 +26,18 @@ const CAMPOS_MEDICO = {
   duracion_turno_min: { tipo: 'entero', min: 5, max: 240, obligatorio: true, nombre: 'duración del turno' },
   turnos_online: { tipo: 'booleano', porDefecto: true },
   activo: { tipo: 'booleano', porDefecto: true },
-  // Médico que no usa el panel: recepción le hace pasar los pacientes y marca cuando salen
+  // si no usa el panel, recepción le maneja el consultorio
   maneja_recepcion: { tipo: 'booleano', porDefecto: false },
 } as const satisfies Reglas;
 
+// Busca el médico o tira 404
 async function medicoExistente(id: number): Promise<Medico> {
   const medico = await medicosBD.obtener(id);
   if (!medico) throw new ErrorDeDatos('El médico no existe.', 404);
   return medico;
 }
 
+// Lee y valida los datos del médico
 function leerMedico(cuerpo: any) {
   const datos = leerCampos(cuerpo, CAMPOS_MEDICO);
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(datos.codigo)) {
@@ -59,8 +50,10 @@ function leerMedico(cuerpo: any) {
   return { datos, especialidadIds };
 }
 
+// Lista de médicos
 rutas.get('/', async (req, res) => res.json(await medicosBD.listar()));
 
+// Ficha completa del médico
 rutas.get('/:id', async (req, res) => {
   const medico = await medicoExistente(leerId(req.params.id));
   res.json({
@@ -68,13 +61,14 @@ rutas.get('/:id', async (req, res) => {
     especialidades: await medicosBD.especialidadesDe(medico.id),
     horarios: await medicosBD.horariosDe(medico.id),
     ausencias: await medicosBD.ausenciasVigentesDe(medico.id, fechaDeHoy()),
-    // Cuánto duran de verdad sus consultas (últimos 60 días), para ajustar la duración del turno
+    // cuánto duran de verdad sus consultas (últimos 60 días)
     duracion_real: await turnosBD.duracionReal(medico.id, sumarDias(fechaDeHoy(), -60)),
-    // Solo el admin ve con qué usuario entra el médico al panel
+    // el usuario solo lo ve el admin
     ...(req.usuario.rol === 'admin' && { acceso: await medicosBD.accesoAlPanel(medico.id) }),
   });
 });
 
+// Alta de médico
 rutas.post('/', permitir('admin'), async (req, res) => {
   const { datos, especialidadIds } = leerMedico(req.body);
   const id = await medicosBD.guardar(null, datos, especialidadIds);
@@ -82,6 +76,7 @@ rutas.post('/', permitir('admin'), async (req, res) => {
   res.status(201).json({ id });
 });
 
+// Modificar médico
 rutas.put('/:id', permitir('admin'), async (req, res) => {
   const medico = await medicoExistente(leerId(req.params.id));
   const { datos, especialidadIds } = leerMedico(req.body);
@@ -90,8 +85,7 @@ rutas.put('/:id', permitir('admin'), async (req, res) => {
   res.json({ ok: true });
 });
 
-// "Hoy lo maneja recepción": cambio solo por HOY (mañana vuelve a lo habitual del médico).
-// Recibe { maneja_recepcion: true | false }
+// "Hoy lo maneja recepción" (solo por hoy)
 rutas.put('/:id/manejo-de-hoy', permitir('admin', 'secretaria'), async (req, res) => {
   const medico = await medicoExistente(leerId(req.params.id));
   const { maneja_recepcion: valor } = leerCampos(req.body, { maneja_recepcion: { tipo: 'booleano', obligatorio: true } });
@@ -100,7 +94,7 @@ rutas.put('/:id/manejo-de-hoy', permitir('admin', 'secretaria'), async (req, res
   res.json({ ok: true, maneja_recepcion: valor });
 });
 
-// Recibe { horarios: [{ dia_semana: 1, hora_inicio: "16:00", hora_fin: "20:30" }, ...] }
+// Guarda los horarios del médico
 rutas.put('/:id/horarios', permitir('admin'), async (req, res) => {
   const medico = await medicoExistente(leerId(req.params.id));
   if (!Array.isArray(req.body.horarios)) throw new ErrorDeDatos('Faltan los horarios.');
@@ -118,6 +112,7 @@ rutas.put('/:id/horarios', permitir('admin'), async (req, res) => {
   res.json({ ok: true });
 });
 
+// Indicaciones para sus pacientes
 rutas.put('/:id/indicaciones', async (req, res) => {
   const medico = await medicoExistente(leerId(req.params.id));
   const esElPropioMedico = req.usuario.rol === 'medico' && req.usuario.medico_id === medico.id;
@@ -128,6 +123,7 @@ rutas.put('/:id/indicaciones', async (req, res) => {
   res.json({ ok: true });
 });
 
+// Cargar ausencia (avisa los turnos que se pisan)
 rutas.post('/:id/ausencias', permitir('admin', 'secretaria'), async (req, res) => {
   const medico = await medicoExistente(leerId(req.params.id));
   const datos = leerCampos(req.body, {
@@ -137,14 +133,15 @@ rutas.post('/:id/ausencias', permitir('admin', 'secretaria'), async (req, res) =
   });
   if (datos.fecha_hasta < datos.fecha_desde) throw new ErrorDeDatos('La fecha "hasta" no puede ser anterior a "desde".');
   const ausencia = await medicosBD.crearAusencia(medico.id, datos);
-  // En el registro se guarda el id del MÉDICO (la ausencia puede borrarse después)
+  // se registra con el id del médico
   const rango = datos.fecha_desde === datos.fecha_hasta ? datos.fecha_desde : `${datos.fecha_desde} al ${datos.fecha_hasta}`;
   await registrar(req.usuario.id, 'crear', 'ausencias_medico', medico.id, rango);
-  // Turnos ya dados en esas fechas: hay que avisarles a esos pacientes
+  // turnos ya dados esos días, para avisar
   const turnosAfectados = await turnosBD.porAtenderEntre(medico.id, datos.fecha_desde, datos.fecha_hasta);
   res.status(201).json({ ...ausencia, turnos_afectados: turnosAfectados });
 });
 
+// Borrar ausencia
 rutas.delete('/:id/ausencias/:ausenciaId', permitir('admin', 'secretaria'), async (req, res) => {
   const medicoId = leerId(req.params.id);
   const ausenciaId = leerId(req.params.ausenciaId);

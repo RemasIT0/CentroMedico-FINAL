@@ -1,27 +1,21 @@
-/* =====================================================================
-   TIPOS DEL PANEL
-   ---------------------------------------------------------------------
-   La forma de los datos que manda el servidor (servidor/rutas). Los
-   nombres de los campos son los mismos que usa el servidor, así
-   TypeScript avisa si una pantalla lee un campo que no existe.
-   ===================================================================== */
+// Tipos del panel: la forma de lo que manda el servidor
 import type { ChangeEvent } from 'react';
 
 export type Rol = 'admin' | 'medico' | 'secretaria';
 
 export type EstadoTurno = 'pendiente' | 'en_espera' | 'atendiendo' | 'atendido' | 'ausente' | 'cancelado';
 
-// Usuario con sesión abierta (GET /api/sesion/yo)
+// usuario logueado
 export type Usuario = {
   id: number;
   usuario: string;
   correo: string | null;
   rol: Rol;
   nombre: string;
-  medico_id: number | null; // si tiene agenda propia
+  medico_id: number | null;
 };
 
-// Un turno de la lista (GET /api/turnos)
+// turno de la lista
 export type Turno = {
   id: number;
   fecha: string; // "AAAA-MM-DD"
@@ -42,26 +36,26 @@ export type Turno = {
   consulta_id: number | null;
   feriado: string | null;
   medico_ausente: boolean;
-  // Horas REALES de cada paso (ISO), para calcular atrasos
-  llego_en: string | null;     // recepción marcó "Llegó"
-  llamado_en: string | null;   // el médico lo llamó
-  terminado_en: string | null; // terminó la consulta
-  duracion: number;            // minutos por turno de ese médico
-  maneja_recepcion: boolean;   // ese día el consultorio lo maneja recepción (médico sin panel)
-  manejado_por: 'medico' | 'recepcion' | null; // quién lo hizo pasar / lo terminó
+  // horas reales, para calcular el atraso
+  llego_en: string | null;
+  llamado_en: string | null;
+  terminado_en: string | null;
+  duracion: number;            // minutos por turno
+  maneja_recepcion: boolean;
+  manejado_por: 'medico' | 'recepcion' | null;
 };
 
-// Un día con cupos libres de un médico (GET /api/turnos/dias-libres)
+// día con cupos libres
 export type DiaConCupo = { fecha: string; libres: number; primero: string };
 
-// Cuántos turnos hay un día (GET /api/turnos/por-dia)
+// turnos de un día (para la tira)
 export type DiaConTurnos = { fecha: string; turnos: number; en_espera: number; a_reprogramar: number };
 
 export type Horario = { dia_semana: number; hora_inicio: string; hora_fin: string };
 
 export type Especialidad = { id: number; nombre: string };
 
-// Un médico de la lista (GET /api/medicos)
+// médico de la lista
 export type Medico = {
   id: number;
   codigo: string;
@@ -73,14 +67,14 @@ export type Medico = {
   duracion_turno_min: number;
   turnos_online: boolean;
   activo: boolean;
-  maneja_recepcion: boolean;  // no usa el panel: recepción le hace pasar los pacientes
+  maneja_recepcion: boolean;  // no usa el panel
   usuario_id: number | null;
   foto: string | null;
   especialidades: Especialidad[];
   horarios: Horario[];
 };
 
-// Un paciente encontrado en la búsqueda (GET /api/pacientes?buscar=)
+// paciente de la búsqueda
 export type PacienteResumen = {
   id: number;
   dni: string;
@@ -94,13 +88,13 @@ export type PacienteResumen = {
 export type ObraSocial = { id: number; nombre: string; activa: boolean };
 export type Localidad = { id: number; nombre: string; provincia: string; codigo_postal: string | null };
 
-// Turno que quedó en un día sin atención (feriado o ausencia del médico)
+// turno que cayó en feriado o ausencia
 export type TurnoAfectado = { id: number; fecha: string; hora: string; paciente: string; telefono: string | null; medico?: string };
 
-// Cupos de un día (GET /api/turnos/cupos)
+// cupos de un día
 export type CuposDelDia = { cupos: string[]; libres: string[]; motivo: string | null; feriado?: string };
 
-// Un movimiento del registro de actividad
+// movimiento del registro
 export type Actividad = {
   id: number;
   fecha: string;
@@ -112,8 +106,7 @@ export type Actividad = {
   usuario?: string | null;
 };
 
-// Evento de un campo de formulario que cambió (input, select o textarea).
-// Sirve para los tres: e.target.value siempre está, y e.target.checked en las casillas.
+// evento de input, select o textarea
 export type CambioDeCampo = ChangeEvent<HTMLInputElement & HTMLSelectElement & HTMLTextAreaElement>;
 
 export type Feriado = { id: number; fecha: string; nombre: string };
@@ -129,12 +122,12 @@ export type Empleado = {
   fecha_ingreso: string | null;
   activo: boolean;
   usuario_id: number | null;
-  usuario_nombre: string | null; // con qué usuario entra al panel (si tiene)
+  usuario_nombre: string | null;
   usuario_activo: boolean | null;
   usuario_rol: Rol | null;
 };
 
-// Un usuario del panel en la lista de la sección Usuarios (GET /api/usuarios)
+// usuario de la lista
 export type UsuarioDelPanel = {
   id: number;
   usuario: string;
@@ -151,7 +144,7 @@ export type UsuarioDelPanel = {
 
 export type Ausencia = { id: number; fecha_desde: string; fecha_hasta: string; motivo: string | null };
 
-// Ficha completa de un médico (GET /api/medicos/:id)
+// ficha del médico
 export type FichaMedico = Omit<Medico, 'especialidades' | 'horarios'> & {
   dni: string | null;
   correo: string | null;
@@ -160,8 +153,8 @@ export type FichaMedico = Omit<Medico, 'especialidades' | 'horarios'> & {
   especialidades: Especialidad[];
   horarios: Horario[];
   ausencias: Ausencia[];
-  acceso?: { id: number; usuario: string; activo: boolean } | null; // solo lo recibe el admin
-  duracion_real: { promedio_min: number | null; consultas: number } | null; // últimos 60 días
+  acceso?: { id: number; usuario: string; activo: boolean } | null; // solo para el admin
+  duracion_real: { promedio_min: number | null; consultas: number } | null;
 };
 
 export type Consulta = {
@@ -177,7 +170,7 @@ export type Consulta = {
 
 export type Antecedente = { id: number; tipo: string; descripcion: string; creado_en: string };
 
-// Ficha completa de un paciente (GET /api/pacientes/:id)
+// ficha del paciente
 export type FichaPaciente = {
   id: number;
   dni: string;

@@ -1,21 +1,6 @@
-/* =====================================================================
-   CUPOS DE TURNOS
-   ---------------------------------------------------------------------
-   Un CUPO es un horario en el que se puede dar un turno. Se calculan así:
-
-     1. Se toman los horarios del médico para ese día de la semana
-        (tabla horarios_medico). Ej: martes de 16:00 a 18:00.
-     2. Se parten en bloques de la duración del turno del médico
-        (ej: 30 min -> 16:00, 16:30, 17:00, 17:30).
-     3. Se quitan:
-          - todos, si ese día es feriado (tabla feriados, la carga el admin);
-          - todos, si el médico tiene una ausencia ese día (vacaciones);
-          - los que ya pasaron, si la fecha es hoy;
-          - los que ya tienen un turno reservado.
-
-   Tanto la página pública como el panel piden turnos a través de
-   verificarCupoLibre(), así que ninguno puede saltearse estas reglas.
-   ===================================================================== */
+// Cálculo de cupos: horarios del médico cortados según la duración del turno,
+// sacando feriados, ausencias, horas ya pasadas y turnos tomados.
+// La web y el panel pasan los dos por verificarCupoLibre.
 import * as medicosBD from '../consultas-bd/medicos.ts';
 import * as turnosBD from '../consultas-bd/turnos.ts';
 import * as feriadosBD from '../consultas-bd/feriados.ts';
@@ -26,8 +11,7 @@ import {
   fechaDeHoy, horaActual, diaDeLaSemana, sumarDias, horaAMinutos, minutosAHora,
 } from '../utilidades/fechas.ts';
 
-// Todos los cupos teóricos de un día según los horarios ("HH:MM", ordenados).
-// Si dos franjas se superponen, la segunda arranca donde terminó la primera.
+// Arma todos los cupos de un día según los horarios
 export function cuposSegunHorarios(horarios: Horario[], diaSemana: number, duracionMin: number): string[] {
   const franjas = horarios
     .filter((h) => h.dia_semana === diaSemana)
@@ -45,15 +29,14 @@ export function cuposSegunHorarios(horarios: Horario[], diaSemana: number, durac
   return [...cupos].sort((a, b) => a - b).map(minutosAHora);
 }
 
-// Estado completo de un día para un médico:
-//   { cupos: todos los del horario, libres: los que se pueden reservar, motivo }
 export type CuposDelDia = {
-  cupos: string[];        // todos los horarios del día según la agenda
-  libres: string[];       // los que todavía se pueden reservar
-  motivo: string | null;  // por qué no hay libres (o null si hay)
-  feriado?: string;       // nombre del feriado, si lo es
+  cupos: string[];
+  libres: string[];
+  motivo: string | null;  // por qué no hay libres
+  feriado?: string;
 };
 
+// Cupos de un día para un médico: todos, los libres y el motivo si no hay
 export async function cuposDelDia(medico: Medico, fecha: string): Promise<CuposDelDia> {
   const hoy = fechaDeHoy();
   if (fecha < hoy) return { cupos: [], libres: [], motivo: 'La fecha ya pasó.' };
@@ -78,7 +61,7 @@ export async function cuposDelDia(medico: Medico, fecha: string): Promise<CuposD
   return { cupos, libres, motivo: libres.length ? null : 'No quedan cupos libres ese día.' };
 }
 
-// Lanza un error con un mensaje claro si ese horario no se puede reservar
+// Tira error si ese horario no se puede reservar
 export async function verificarCupoLibre(medico: Medico, fecha: string, hora: string): Promise<void> {
   const { libres, motivo } = await cuposDelDia(medico, fecha);
   if (!libres.includes(hora)) {
@@ -87,15 +70,9 @@ export async function verificarCupoLibre(medico: Medico, fecha: string, hora: st
 }
 
 
-// ---------------------------------------------------------------------
-// Días con cupos libres de un médico, desde hoy hasta el máximo para reservar.
-// Aplica las MISMAS reglas que cuposDelDia(), pero con pocas consultas a la
-// base (horarios, feriados, ausencias y turnos del período, una vez cada uno)
-// en lugar de repetirlas día por día. Lo usa "Dar turno" del panel para
-// mostrar directamente los días en que se puede dar turno.
-// ---------------------------------------------------------------------
 export type DiaConCupo = { fecha: string; libres: number; primero: string };
 
+// Días que tienen cupos libres (mismas reglas, pero trae todo de una vez)
 export async function diasConCupo(medico: Medico): Promise<DiaConCupo[]> {
   const hoy = fechaDeHoy();
   const hasta = sumarDias(hoy, CONFIG.diasMaximosParaReservar);
@@ -124,18 +101,16 @@ export async function diasConCupo(medico: Medico): Promise<DiaConCupo[]> {
 }
 
 
-// ---------------------------------------------------------------------
-// Texto del horario para la página pública
-// Ej: "Lunes, Martes y Viernes de 16:00 a 20:30, Jueves de 14:00 a 18:30"
-// ---------------------------------------------------------------------
 const NOMBRES_DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-const ORDEN_SEMANA = [1, 2, 3, 4, 5, 6, 0]; // la semana empieza el lunes
+const ORDEN_SEMANA = [1, 2, 3, 4, 5, 6, 0]; // arranca el lunes
 
+// ["a", "b", "c"] -> "a, b y c"
 const unirConY = (lista: string[]): string => (lista.length > 1 ? `${lista.slice(0, -1).join(', ')} y ${lista.at(-1)}` : lista[0]);
 
+// Horario en texto para la web, ej: "Lunes y Martes de 16:00 a 20:30"
 export function horarioEnTexto(horarios: Horario[]): string {
-  // Agrupa los días que tienen exactamente las mismas franjas
-  const grupos = new Map<string, number[]>(); // "16:00 a 20:30" -> [1, 2, 5]
+  // junta los días que tienen las mismas franjas
+  const grupos = new Map<string, number[]>();
   for (const dia of ORDEN_SEMANA) {
     const franjas = horarios.filter((h) => h.dia_semana === dia);
     if (!franjas.length) continue;

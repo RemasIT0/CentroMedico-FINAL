@@ -1,6 +1,5 @@
 {
-  // TypeScript del panel. Vite compila los .ts/.tsx; "tsc" solo REVISA los
-  // tipos (npm run revisar-tipos, y también antes de npm run build).
+  // Vite compila, tsc solo revisa los tipos
   "compilerOptions": {
     "target": "es2022",
     "lib": ["es2023", "dom", "dom.iterable"],

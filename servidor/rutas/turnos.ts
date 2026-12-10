@@ -1,16 +1,4 @@
-/* =====================================================================
-   RUTAS DE TURNOS (panel). Empiezan con /api/turnos
-   ---------------------------------------------------------------------
-   GET   /?fecha=&medico_id=   turnos de un día (el médico solo ve los suyos)
-   GET   /resumen?fecha=       cuántos turnos hay en cada estado
-   GET   /cupos?medico_id=&fecha=  cupos del día y cuáles están libres (el médico, solo los suyos)
-   GET   /dias-libres?medico_id=   días con cupos libres de un médico (próximos 60 días)
-   GET   /por-dia?desde=&hasta=    cuántos turnos hay cada día (tira de días de recepción)
-   POST  /                     da un turno               (admin, secretaria)
-   PATCH /:id/estado           cambia el estado (llegó, atendiendo, no vino...)
-   POST  /:id/reprogramar      lo pasa a otro día, horario o médico (admin, secretaria)
-   POST  /:id/consulta         el médico registra la consulta y cierra el turno
-   ===================================================================== */
+// Rutas de turnos (/api/turnos). El médico solo ve y toca los suyos.
 import { Router } from 'express';
 import type { EstadoTurno, Rol, Turno, UsuarioSesion } from '../tipos.ts';
 import * as turnosBD from '../consultas-bd/turnos.ts';
@@ -27,24 +15,25 @@ import { fechaDeHoy, horaActual, sumarDias } from '../utilidades/fechas.ts';
 const rutas = Router();
 
 const ESTADOS = ['pendiente', 'en_espera', 'atendiendo', 'atendido', 'ausente', 'cancelado'] as const satisfies EstadoTurno[];
-const diaMes = (fecha: string) => fecha.split('-').reverse().slice(0, 2).join('/');   // "2026-12-10" -> "10/12"
+// "2026-12-10" -> "10/12"
+const diaMes = (fecha: string) => fecha.split('-').reverse().slice(0, 2).join('/');
 
 // Qué estados puede poner cada rol
 const ESTADOS_PERMITIDOS: Record<Rol, readonly EstadoTurno[]> = {
   admin: ESTADOS,
-  // recepción: llegó, no vino, cancelar; y, con los médicos que no usan el panel, "Hacer pasar" y "Ya salió"
+  // recepción (y si el médico no usa el panel, también hacer pasar y ya salió)
   secretaria: ['pendiente', 'en_espera', 'ausente', 'cancelado', 'atendiendo', 'atendido'],
-  medico: ['en_espera', 'atendiendo', 'atendido', 'ausente'],     // consultorio: llamar, terminar
+  medico: ['en_espera', 'atendiendo', 'atendido', 'ausente'],
 };
 
-// El médico solo trabaja con SUS turnos: se fuerza su propio id
-// (si se pidió un médico concreto, devuelve un número; si no, puede ser null = todos)
+// Si es médico, lo fuerza a ver solo lo suyo
 function medicoQuePuedeVer<T extends number | null>(usuario: UsuarioSesion, medicoPedido: T): T | number {
   if (usuario.rol !== 'medico') return medicoPedido;
   if (!usuario.medico_id) throw new ErrorDeDatos('Tu usuario no está vinculado a ningún médico. Pedíselo al administrador.', 403);
   return usuario.medico_id;
 }
 
+// Busca el turno y revisa que lo pueda tocar
 async function turnoAccesible(usuario: UsuarioSesion, id: number): Promise<Turno> {
   const turno = await turnosBD.obtener(id);
   if (!turno) throw new ErrorDeDatos('El turno no existe.', 404);
@@ -54,6 +43,7 @@ async function turnoAccesible(usuario: UsuarioSesion, id: number): Promise<Turno
   return turno;
 }
 
+// Turnos de un día
 rutas.get('/', async (req, res) => {
   const filtros = leerCampos(req.query, {
     fecha: { tipo: 'fecha' },
@@ -66,11 +56,13 @@ rutas.get('/', async (req, res) => {
   res.json(turnos);
 });
 
+// Cuántos turnos hay por estado
 rutas.get('/resumen', async (req, res) => {
   const { fecha, medico_id } = leerCampos(req.query, { fecha: { tipo: 'fecha' }, medico_id: { tipo: 'entero', min: 1 } });
   res.json(await turnosBD.resumenDelDia(fecha || fechaDeHoy(), medicoQuePuedeVer(req.usuario, medico_id)));
 });
 
+// Cupos del día de un médico
 rutas.get('/cupos', async (req, res) => {
   const { medico_id, fecha } = leerCampos(req.query, {
     medico_id: { tipo: 'entero', obligatorio: true, nombre: 'médico' },
@@ -81,6 +73,7 @@ rutas.get('/cupos', async (req, res) => {
   res.json(await cuposDelDia(medico, fecha));
 });
 
+// Días con cupo de un médico
 rutas.get('/dias-libres', async (req, res) => {
   const { medico_id } = leerCampos(req.query, { medico_id: { tipo: 'entero', obligatorio: true, nombre: 'médico' } });
   const medico = await medicosBD.obtener(medicoQuePuedeVer(req.usuario, medico_id));
@@ -88,7 +81,7 @@ rutas.get('/dias-libres', async (req, res) => {
   res.json(await diasConCupo(medico));
 });
 
-// Hasta 3 meses por pedido: alcanza para la tira de días y para buscar el próximo día con turnos
+// Turnos por día (máximo 3 meses por pedido)
 rutas.get('/por-dia', async (req, res) => {
   const { desde, hasta, medico_id } = leerCampos(req.query, {
     desde: { tipo: 'fecha', obligatorio: true },
@@ -100,6 +93,7 @@ rutas.get('/por-dia', async (req, res) => {
   res.json(await turnosBD.contarPorDia(desde, hasta, medicoQuePuedeVer(req.usuario, medico_id)));
 });
 
+// Dar un turno
 rutas.post('/', permitir('admin', 'secretaria'), async (req, res) => {
   const datos = leerCampos(req.body, {
     paciente_id: { tipo: 'entero', obligatorio: true, nombre: 'paciente' },
@@ -112,7 +106,7 @@ rutas.post('/', permitir('admin', 'secretaria'), async (req, res) => {
   if (!medico || !medico.activo) throw new ErrorDeDatos('Médico no encontrado.', 404);
   if (!(await pacientesBD.obtener(datos.paciente_id))) throw new ErrorDeDatos('Paciente no encontrado.', 404);
 
-  // Si no se eligió especialidad y el médico tiene una sola, se usa esa
+  // si tiene una sola especialidad, va esa
   const especialidades = await medicosBD.especialidadesDe(medico.id);
   const especialidadId = datos.especialidad_id ?? (especialidades.length === 1 ? especialidades[0].id : null);
   if (especialidadId && !especialidades.some((e) => e.id === especialidadId)) {
@@ -133,6 +127,7 @@ rutas.post('/', permitir('admin', 'secretaria'), async (req, res) => {
   res.status(201).json(turno);
 });
 
+// Cambiar el estado del turno (acá están casi todas las reglas)
 rutas.patch('/:id/estado', async (req, res) => {
   const id = leerId(req.params.id);
   const { estado } = leerCampos(req.body, { estado: { tipo: 'opcion', valores: ESTADOS, obligatorio: true } });
@@ -141,8 +136,7 @@ rutas.patch('/:id/estado', async (req, res) => {
   }
   const turno = await turnoAccesible(req.usuario, id);
   if (turno.estado === 'cancelado' && estado !== 'cancelado') {
-    // Deshacer una anulación (recepción): se puede mientras el turno no haya pasado
-    // y su horario siga libre. Vuelve a quedar "pendiente".
+    // deshacer una anulación: solo si no pasó y el horario sigue libre
     const deshacer = estado === 'pendiente' && req.usuario.rol !== 'medico' && turno.fecha >= fechaDeHoy();
     if (!deshacer) throw new ErrorDeDatos('El turno está cancelado: su horario pudo haberse dado a otro paciente. Dá un turno nuevo.', 409);
     if (await turnosBD.cupoOcupadoPorOtro(turno.medico_id, turno.fecha, turno.hora, id)) {
@@ -154,12 +148,12 @@ rutas.patch('/:id/estado', async (req, res) => {
     const choca = medico && await turnosBD.turnoQueSeSuperpone(turno.paciente_id, turno.fecha, turno.hora, medico.duracion_turno_min, id);
     if (choca) throw new ErrorDeDatos(`Ya no se puede deshacer: a esa hora el paciente tiene turno con ${choca.medico} (${choca.hora}).`, 409);
   }
-  // Un turno atendido ya pasó: solo el admin puede corregirlo, y solo si no tiene consulta registrada
+  // un atendido solo lo corrige el admin, y si no tiene consulta
   if (turno.estado === 'atendido' && estado !== 'atendido') {
     if (req.usuario.rol !== 'admin') throw new ErrorDeDatos('Ese paciente ya fue atendido: el turno no se puede cambiar.', 409);
     if (await turnosBD.tieneConsulta(id)) throw new ErrorDeDatos('Ese turno tiene una consulta registrada: no se puede cambiar su estado.', 409);
   }
-  // ¿Ese día el consultorio lo maneja recepción? (médico que no usa el panel)
+  // ¿hoy lo maneja recepción?
   const recepcionManeja = await medicosBD.manejaRecepcion(turno.medico_id, turno.fecha);
   if (req.usuario.rol === 'secretaria' && ['atendiendo', 'atendido'].includes(estado) && !recepcionManeja) {
     const medico = await medicosBD.obtener(turno.medico_id);
@@ -168,15 +162,12 @@ rutas.patch('/:id/estado', async (req, res) => {
   if (req.usuario.rol === 'secretaria' && estado === 'atendido' && turno.estado !== 'atendiendo' && turno.estado !== 'atendido') {
     throw new ErrorDeDatos('Primero hacé pasar al paciente ("Hacer pasar"); "Ya salió" se marca cuando sale del consultorio.', 409);
   }
-  // Mientras está en el consultorio, el estado lo maneja el médico
-  // (salvo que ese día lo maneje recepción: ahí puede marcar "Ya salió" o volverlo a la sala)
+  // adentro del consultorio manda el médico (salvo que lo maneje recepción)
   if (turno.estado === 'atendiendo' && req.usuario.rol === 'secretaria'
       && !(recepcionManeja && ['atendido', 'en_espera'].includes(estado))) {
     throw new ErrorDeDatos('El paciente está en el consultorio: el médico es quien termina el turno.', 409);
   }
-  // Los estados del día van con la fecha del turno:
-  //   "llegó" y "atendiendo" solo el MISMO día;
-  //   "atendido" y "no vino" ese día o después (para corregir el de ayer), nunca antes.
+  // llegó y atendiendo solo el mismo día; atendido y no vino, ese día o después
   const hoy = fechaDeHoy();
   if (['en_espera', 'atendiendo'].includes(estado) && turno.estado !== estado && turno.fecha !== hoy) {
     throw new ErrorDeDatos(turno.fecha > hoy
@@ -186,7 +177,7 @@ rutas.patch('/:id/estado', async (req, res) => {
   if (['atendido', 'ausente'].includes(estado) && turno.fecha > hoy) {
     throw new ErrorDeDatos(`El turno es para el ${diaMes(turno.fecha)}: todavía no llegó ese día.`, 409);
   }
-  // "No vino" solo tiene sentido para alguien que NO llegó y cuyo horario YA pasó
+  // "no vino" solo si no llegó y ya pasó la hora
   if (estado === 'ausente' && turno.estado !== 'ausente') {
     if (turno.estado === 'en_espera') {
       throw new ErrorDeDatos('El paciente ya llegó y está en la sala de espera: no se puede marcar "No vino". Si se fue sin atenderse, en recepción primero se deshace la llegada.', 409);
@@ -196,7 +187,7 @@ rutas.patch('/:id/estado', async (req, res) => {
       throw new ErrorDeDatos(`Todavía no es la hora del turno (${turno.hora}): "No vino" se marca cuando ya pasó. Si el paciente avisó que no viene, anulá el turno.`, 409);
     }
   }
-  // Un paciente por vez en el consultorio: antes de llamar al siguiente hay que terminar con el anterior
+  // de a un paciente por vez en el consultorio
   if (estado === 'atendiendo') {
     const adentro = await turnosBD.enConsultaCon(turno.medico_id, id);
     if (adentro) {
@@ -208,10 +199,7 @@ rutas.patch('/:id/estado', async (req, res) => {
   res.json({ ok: true });
 });
 
-// Mover un turno a otro día, horario o MÉDICO, sin anularlo y dar otro.
-// Si cambia de médico, la especialidad se mantiene si el nuevo la atiende; si atiende
-// una sola, se usa esa; si atiende varias, hay que elegirla (especialidad_id).
-// Se puede con turnos por venir ("pendiente") y con los que no vinieron ("ausente").
+// Reprogramar: mover el turno a otro día, hora o médico
 const SE_PUEDEN_REPROGRAMAR: EstadoTurno[] = ['pendiente', 'ausente'];
 
 rutas.post('/:id/reprogramar', permitir('admin', 'secretaria'), async (req, res) => {
@@ -263,12 +251,11 @@ rutas.post('/:id/reprogramar', permitir('admin', 'secretaria'), async (req, res)
   res.json({ ok: true, fecha, hora, medico_id: medico.id });
 });
 
-// El médico (o el admin) registra lo que pasó en la consulta y el turno queda "atendido"
+// Registrar la consulta y cerrar el turno
 rutas.post('/:id/consulta', permitir('admin', 'medico'), async (req, res) => {
   const id = leerId(req.params.id);
   const turno = await turnoAccesible(req.usuario, id);
-  // La consulta se registra con el paciente en el consultorio (después de "Llamar").
-  // Si el médico apretó "Terminar sin registrar", todavía puede cargarla ese MISMO día.
+  // se carga con el paciente adentro, o tarde pero el mismo día
   const cargaTardia = turno.estado === 'atendido' && turno.fecha === fechaDeHoy() && !(await turnosBD.tieneConsulta(id));
   if (turno.estado === 'atendido' && !cargaTardia) {
     throw new ErrorDeDatos(turno.fecha === fechaDeHoy() || (await turnosBD.tieneConsulta(id))
@@ -297,7 +284,7 @@ rutas.post('/:id/consulta', permitir('admin', 'medico'), async (req, res) => {
     throw new ErrorDeDatos('Escribí al menos un dato de la consulta.');
   }
 
-  // Las dos cosas juntas: si una falla, no se guarda ninguna
+  // las dos cosas juntas en una transacción
   const consulta = await enTransaccion(async (bd) => {
     const nueva = await crearConsulta(bd, {
       turnoId: id, pacienteId: turno.paciente_id, medicoId: turno.medico_id, ...datos,

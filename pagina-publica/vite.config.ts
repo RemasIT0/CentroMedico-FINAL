@@ -2,12 +2,11 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
-// Dos páginas, igual que el sitio original: así los enlaces no cambian
-// (por ejemplo especialidadesturnos.html?medico=gaston-palacio).
+// Dos páginas como el sitio original, para no romper los links
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  base: './', // rutas relativas: el sitio funciona en cualquier carpeta del hosting
-  // En desarrollo (npm run dev) los pedidos a /api se reenvían al servidor (carpeta "servidor")
+  base: './', // rutas relativas
+  // en desarrollo /api va al servidor
   server: { proxy: { '/api': 'http://localhost:3000' } },
   build: {
     rollupOptions: {

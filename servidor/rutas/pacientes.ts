@@ -1,19 +1,5 @@
-/* =====================================================================
-   RUTAS DE PACIENTES (panel). Empiezan con /api/pacientes
-   ---------------------------------------------------------------------
-   GET    /?buscar=texto      busca por DNI, nombre o apellido
-   GET    /:id                ficha: datos, turnos y (si puede) historial clínico
-   POST   /                   crea un paciente           (admin, secretaria)
-   PUT    /:id                modifica sus datos         (admin, secretaria)
-   DELETE /:id                lo elimina                 (admin; solo si no tiene turnos)
-   POST   /:id/antecedentes   agrega un antecedente      (admin, médico)
-   DELETE /:id/antecedentes/:antecedenteId
-
-   QUIÉN VE EL HISTORIAL CLÍNICO (consultas y antecedentes):
-     admin       siempre
-     medico      solo de sus pacientes (los que tienen o tuvieron turno con él)
-     secretaria  nunca: ve datos personales y turnos
-   ===================================================================== */
+// Rutas de pacientes (/api/pacientes)
+// El historial clínico lo ve el admin y el médico de ese paciente, la secretaria nunca
 import { Router } from 'express';
 import type { UsuarioSesion } from '../tipos.ts';
 import * as pacientesBD from '../consultas-bd/pacientes.ts';
@@ -41,20 +27,22 @@ const CAMPOS_PACIENTE = {
   numero_afiliado: { tipo: 'texto', max: 50, nombre: 'número de afiliado' },
 } as const satisfies Reglas;
 
-// ¿Este usuario puede ver el historial clínico de este paciente?
+// Si este usuario puede ver el historial del paciente
 async function puedeVerHistorial(usuario: UsuarioSesion, pacienteId: number): Promise<boolean> {
   if (!puedeVerDatosClinicos(usuario)) return false;
   if (usuario.rol === 'admin') return true;
   return usuario.medico_id !== null && pacientesBD.esPacienteDelMedico(pacienteId, usuario.medico_id);
 }
 
+// Buscar pacientes
 rutas.get('/', async (req, res) => {
   const texto = String(req.query.buscar || '').trim().slice(0, 100);
-  // El médico solo encuentra a sus pacientes
+  // el médico solo ve los suyos
   const medicoId = req.usuario.rol === 'medico' ? (req.usuario.medico_id ?? -1) : null;
   res.json(await pacientesBD.buscar(texto, { medicoId }));
 });
 
+// Ficha del paciente
 rutas.get('/:id', async (req, res) => {
   const id = leerId(req.params.id);
   const paciente = await pacientesBD.obtener(id);
@@ -72,13 +60,14 @@ rutas.get('/:id', async (req, res) => {
   });
 });
 
-// La fecha de nacimiento no puede ser futura ni absurda
+// Revisa que la fecha de nacimiento tenga sentido
 function controlarNacimiento(fecha: string | null | undefined) {
   if (!fecha) return;
   if (fecha > fechaDeHoy()) throw new ErrorDeDatos('La fecha de nacimiento no puede ser posterior a hoy.');
   if (fecha < '1900-01-01') throw new ErrorDeDatos('Revisá la fecha de nacimiento: es anterior a 1900.');
 }
 
+// Alta de paciente
 rutas.post('/', permitir('admin', 'secretaria'), async (req, res) => {
   const datos = leerCampos(req.body, CAMPOS_PACIENTE);
   controlarNacimiento(datos.fecha_nacimiento);
@@ -87,6 +76,7 @@ rutas.post('/', permitir('admin', 'secretaria'), async (req, res) => {
   res.status(201).json(paciente);
 });
 
+// Modificar paciente
 rutas.put('/:id', permitir('admin', 'secretaria'), async (req, res) => {
   const id = leerId(req.params.id);
   const datos = leerCampos(req.body, CAMPOS_PACIENTE);
@@ -96,12 +86,13 @@ rutas.put('/:id', permitir('admin', 'secretaria'), async (req, res) => {
   res.json({ ok: true });
 });
 
+// Borrar paciente (solo si no tiene historia)
 rutas.delete('/:id', permitir('admin'), async (req, res) => {
   const id = leerId(req.params.id);
   const paciente = await pacientesBD.obtener(id);
   if (!paciente) throw new ErrorDeDatos('El paciente no existe.', 404);
 
-  // Solo se eliminan pacientes cargados por error. Si ya tiene historia, se explica qué la frena.
+  // solo si se cargó por error, si tiene historia no
   const { turnos, por_venir: porVenir, consultas } = await pacientesBD.contarHistoria(id, fechaDeHoy());
   if (turnos || consultas) {
     const partes = [];
@@ -113,11 +104,12 @@ rutas.delete('/:id', permitir('admin'), async (req, res) => {
       409,
     );
   }
-  await pacientesBD.eliminar(id); // si justo le dieron un turno, la base igual lo impide (utilidades/errores-bd.ts)
+  await pacientesBD.eliminar(id);
   await registrar(req.usuario.id, 'eliminar', 'pacientes', id);
   res.json({ ok: true });
 });
 
+// Agregar antecedente
 rutas.post('/:id/antecedentes', permitir('admin', 'medico'), async (req, res) => {
   const pacienteId = leerId(req.params.id);
   if (!(await puedeVerHistorial(req.usuario, pacienteId))) throw new ErrorDeDatos('No es paciente tuyo.', 403);
@@ -130,6 +122,7 @@ rutas.post('/:id/antecedentes', permitir('admin', 'medico'), async (req, res) =>
   res.status(201).json(antecedente);
 });
 
+// Borrar antecedente
 rutas.delete('/:id/antecedentes/:antecedenteId', permitir('admin', 'medico'), async (req, res) => {
   const pacienteId = leerId(req.params.id);
   const antecedente = await historialBD.obtenerAntecedente(leerId(req.params.antecedenteId));

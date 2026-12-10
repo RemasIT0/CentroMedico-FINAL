@@ -1,11 +1,4 @@
-/* =====================================================================
-   RUTAS DE LISTAS DE REFERENCIA. Empiezan con /api
-   ---------------------------------------------------------------------
-   GET  /obras-sociales        (todos)     POST / PUT /obras-sociales/:id  (admin)
-   GET  /localidades           (todos)     POST /localidades          (admin, secretaria)
-   GET  /especialidades        (todos)     POST /especialidades       (admin)
-   GET  /actividad             últimos movimientos del sistema        (admin)
-   ===================================================================== */
+// Rutas de las listas: obras sociales, localidades, especialidades
 import { Router } from 'express';
 import * as listasBD from '../consultas-bd/listas.ts';
 import { registrar, listarRecientes } from '../consultas-bd/actividad.ts';
@@ -14,9 +7,10 @@ import { leerCampos, leerId } from '../utilidades/validar.ts';
 
 const rutas = Router();
 
-// --- Obras sociales ---
+// Lista de obras sociales
 rutas.get('/obras-sociales', async (req, res) => res.json(await listasBD.listarObrasSociales()));
 
+// Nueva obra social
 rutas.post('/obras-sociales', permitir('admin'), async (req, res) => {
   const { nombre } = leerCampos(req.body, { nombre: { tipo: 'texto', max: 150, obligatorio: true } });
   const obraSocial = await listasBD.crearObraSocial(nombre);
@@ -24,6 +18,7 @@ rutas.post('/obras-sociales', permitir('admin'), async (req, res) => {
   res.status(201).json(obraSocial);
 });
 
+// Modificar obra social
 rutas.put('/obras-sociales/:id', permitir('admin'), async (req, res) => {
   const id = leerId(req.params.id);
   const datos = leerCampos(req.body, {
@@ -35,9 +30,10 @@ rutas.put('/obras-sociales/:id', permitir('admin'), async (req, res) => {
   res.json({ ok: true });
 });
 
-// --- Localidades ---
+// Lista de localidades
 rutas.get('/localidades', async (req, res) => res.json(await listasBD.listarLocalidades()));
 
+// Nueva localidad
 rutas.post('/localidades', permitir('admin', 'secretaria'), async (req, res) => {
   const datos = leerCampos(req.body, {
     nombre: { tipo: 'texto', max: 100, obligatorio: true },
@@ -49,9 +45,10 @@ rutas.post('/localidades', permitir('admin', 'secretaria'), async (req, res) => 
   res.status(201).json(localidad);
 });
 
-// --- Especialidades ---
+// Lista de especialidades
 rutas.get('/especialidades', async (req, res) => res.json(await listasBD.listarEspecialidades()));
 
+// Nueva especialidad
 rutas.post('/especialidades', permitir('admin'), async (req, res) => {
   const { nombre } = leerCampos(req.body, { nombre: { tipo: 'texto', max: 100, obligatorio: true } });
   const especialidad = await listasBD.crearEspecialidad(nombre);
@@ -59,7 +56,7 @@ rutas.post('/especialidades', permitir('admin'), async (req, res) => {
   res.status(201).json(especialidad);
 });
 
-// --- Registro de actividad ---
+// Últimos movimientos del sistema
 rutas.get('/actividad', permitir('admin'), async (req, res) => res.json(await listarRecientes()));
 
 export default rutas;

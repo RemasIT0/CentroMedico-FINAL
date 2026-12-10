@@ -27,6 +27,7 @@ export default function Inicio() {
   );
 }
 
+// Portada con el botón de turnos
 function Portada() {
   return (
     <section style={{ backgroundImage: 'url(img/hero.jpg)' }} className="relative flex min-h-screen items-center bg-cover bg-center pt-[110px] pb-[60px] max-lg:pt-[100px] max-lg:pb-[50px] before:absolute before:inset-0 before:bg-black/60">
@@ -47,6 +48,7 @@ function Portada() {
   );
 }
 
+// Servicios del centro
 function Servicios() {
   return (
     <section id="servicios" className="py-[50px] md:py-20">
@@ -75,6 +77,7 @@ function Servicios() {
   );
 }
 
+// Números del centro
 function Confianza() {
   return (
     <section className="bg-white py-[60px] text-center">
@@ -94,7 +97,7 @@ function Confianza() {
   );
 }
 
-// Cuenta de 0 al número final (ej. "+5.000") cuando aparece en pantalla
+// Número que cuenta desde 0 al aparecer
 function Contador({ numero, prefijo = '', sufijo = '' }: { numero: number; prefijo?: string; sufijo?: string }) {
   const [ref, visto] = useAlVerse<HTMLSpanElement>({ threshold: 0.5, rootMargin: '0px' });
   const [valor, setValor] = useState(0);
@@ -105,7 +108,7 @@ function Contador({ numero, prefijo = '', sufijo = '' }: { numero: number; prefi
     let cuadro = 0;
     const avanzar = (ahora: number) => {
       const progreso = Math.min((ahora - inicio) / 2000, 1);
-      setValor(Math.floor((1 - (1 - progreso) ** 3) * numero)); // desacelera al final
+      setValor(Math.floor((1 - (1 - progreso) ** 3) * numero));
       if (progreso < 1) cuadro = requestAnimationFrame(avanzar);
     };
     cuadro = requestAnimationFrame(avanzar);
@@ -115,6 +118,7 @@ function Contador({ numero, prefijo = '', sufijo = '' }: { numero: number; prefi
   return <span ref={ref}>{prefijo}{valor.toLocaleString('es-AR')}{sufijo}</span>;
 }
 
+// Cartel final para sacar turno
 function LlamadoAccion() {
   return (
     <section className="bg-gradient-to-r from-[#003a8f] to-[#13adff] py-20 text-center text-white">

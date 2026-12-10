@@ -1,26 +1,6 @@
-/* =====================================================================
-   COMANDO: npm run cargar-historias-de-ejemplo
-   ---------------------------------------------------------------------
-   Les da "vida" a los 24 pacientes de ejemplo (DNI 90000001 a 90000024,
-   ver base-de-datos/datos-iniciales/04_pacientes_de_ejemplo.sql):
-     - antecedentes: alergias, enfermedades, cirugías, medicación
-     - turnos pasados con distintos médicos, con su consulta registrada
-       (motivo, diagnóstico, indicaciones) y sus horarios reales
-     - algunos turnos en los que el paciente no vino o canceló
-     - turnos próximos (desde mañana)
-   TODO ES FICTICIO. Sirve para mostrar y probar el sistema.
-
-   Las fechas se calculan desde HOY, respetando los días y horarios de
-   cada médico, los feriados, las ausencias y los turnos ya ocupados.
-
-   Se puede ejecutar más de una vez: un paciente que ya tiene consultas
-   o antecedentes se saltea (no se duplica nada).
-
-   Para BORRAR todo lo que cargó este comando:
-     npm run cargar-historias-de-ejemplo -- --borrar
-   (se reconocen porque se cargaron sin usuario: el panel siempre guarda
-    quién creó cada turno o antecedente; lo cargado a mano no se toca)
-   ===================================================================== */
+// npm run cargar-historias-de-ejemplo
+// Carga historias inventadas a los 24 pacientes de ejemplo (todo ficticio, para probar).
+// Para borrarlas: npm run cargar-historias-de-ejemplo -- --borrar
 import { consultar, enTransaccion, cerrarConexion } from '../conexion-bd.ts';
 import type { ConexionTransaccion } from '../conexion-bd.ts';
 
@@ -303,20 +283,25 @@ const HISTORIAS: Record<string, Historia> = {
   },
 };
 
-// ---------- Fechas ----------
+// --- fechas ---
 const ZONA = 'America/Argentina/Tucuman';
-const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date()); // AAAA-MM-DD
+const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: ZONA }).format(new Date());
+// Suma días a una fecha
 const sumarDias = (fecha: string, dias: number) => {
   const d = new Date(`${fecha}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + dias);
   return d.toISOString().slice(0, 10);
 };
+// Día de la semana (0 = domingo)
 const diaSemana = (fecha: string) => new Date(`${fecha}T12:00:00Z`).getUTCDay();
+// "16:30" -> minutos
 const aMinutos = (hora: string) => Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3, 5));
+// minutos -> "16:30"
 const aHora = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+// Fecha y hora juntas para la base
 const momento = (fecha: string, min: number) => `${fecha} ${aHora(min)}:00-03`;
 
-// Número "al azar" pero siempre igual para los mismos datos (así el resultado se puede repetir)
+// Azar que siempre da lo mismo con los mismos datos
 const azar = (...partes: (string | number)[]) => {
   let h = 7;
   for (const c of partes.join('|')) h = (h * 31 + c.charCodeAt(0)) >>> 0;
@@ -325,6 +310,7 @@ const azar = (...partes: (string | number)[]) => {
 
 type Medico = { id: number; duracion: number; especialidad: number | null; horarios: { dia: number; desde: number; hasta: number }[]; ausencias: [string, string][] };
 
+// Trae los médicos con sus horarios
 async function cargarMedicos() {
   const filas = await consultar<{ id: number; codigo: string; duracion_turno_min: number; especialidad: number | null }>(
     `SELECT m.id, m.codigo, m.duracion_turno_min,
@@ -343,6 +329,7 @@ async function cargarMedicos() {
   return medicos;
 }
 
+// Carga las historias de ejemplo
 async function cargar() {
   const medicos = await cargarMedicos();
   const feriados = new Set((await consultar<{ fecha: string }>('SELECT fecha FROM feriados')).map((f) => f.fecha));
@@ -358,11 +345,11 @@ async function cargar() {
     return;
   }
 
-  // Busca un cupo libre del médico cerca de la fecha pedida (hacia atrás si es pasado, hacia adelante si es futuro)
+  // Busca un cupo libre cerca de esa fecha
   const buscarCupo = (medico: Medico, fechaObjetivo: string, haciaAtras: boolean, semilla: number) => {
     for (let paso = 0; paso < 21; paso++) {
       const fecha = sumarDias(fechaObjetivo, haciaAtras ? -paso : paso);
-      if (haciaAtras ? fecha >= hoy : fecha <= hoy) continue;      // nunca hoy: pasado o futuro
+      if (haciaAtras ? fecha >= hoy : fecha <= hoy) continue;      // hoy no
       if (feriados.has(fecha) || medico.ausencias.some(([d, h]) => fecha >= d && fecha <= h)) continue;
       for (const franja of medico.horarios.filter((h) => h.dia === diaSemana(fecha))) {
         const cupos: number[] = [];
@@ -384,6 +371,7 @@ async function cargar() {
     const h = HISTORIAS[p.dni];
 
     await enTransaccion(async (bd) => {
+      // Guarda un turno de ejemplo
       const turno = async (codigo: string, fecha: string, min: number, estado: string, horarios?: { llego: number; llamado: number; termino: number }) => {
         const m = medicos.get(codigo)!;
         return bd.insertar<{ id: number }>(
@@ -407,7 +395,7 @@ async function cargar() {
       for (const [codigo, semanas, motivo, diagnostico, indicaciones] of h.consultas) {
         const cupo = ubicar(codigo, sumarDias(hoy, -7 * semanas), true, motivo);
         if (!cupo) continue;
-        // Horarios reales: llega un rato antes, a veces lo llaman tarde, la consulta dura distinto cada vez
+        // horarios reales con algo de variación
         const r = azar(p.dni, motivo);
         const llego = cupo.min - 5 - (r % 15);
         const llamado = cupo.min + (r % 4 === 0 ? 10 + (r % 20) : r % 6);
@@ -437,6 +425,7 @@ async function cargar() {
   console.log(`\nListo: ${cargados} pacientes con historia nueva.`);
 }
 
+// Borra todo lo que cargó este comando
 async function borrar() {
   const dnis = Object.keys(HISTORIAS);
   await enTransaccion(async (bd: ConexionTransaccion) => {

@@ -1,11 +1,5 @@
-/* =====================================================================
-   ESTILOS DEL PANEL — "Recetario y sello"
-   ---------------------------------------------------------------------
-   Hoja blanca, membrete azul del centro, y cada estado de turno marcado
-   con un sello violeta. Una sola tipografía (Atkinson Hyperlegible Next,
-   diseñada para leerse fácil) y letra base grande (18px).
-   Los colores se cambian todos juntos desde las variables de :root.
-   ===================================================================== */
+/* Estilos del panel. Hoja blanca, membrete azul y sellos para los estados.
+   Los colores se cambian desde las variables de :root */
 
 :root {
   /* Papel */
@@ -36,7 +30,7 @@
   --azul-fondo: #eaf1fc;
   --borde-azul: #bcd0f2;
 
-  /* Usos de esos colores (el modo oscuro cambia estos sin tocar el resto) */
+  /* para qué se usa cada color (el modo oscuro pisa estos) */
   --acento: var(--membrete);           /* horas, bordes fuertes, pestaña activa */
   --enlace: var(--membrete-2);         /* enlaces y botones de texto */
   --barra: var(--membrete);            /* fondo del membrete y de las ventanas */
@@ -63,13 +57,7 @@
   color-scheme: light;
 }
 
-/* ---------------------------------------------------------------------
-   MODO OSCURO: la misma hoja en grises (para el consultorio con poca luz
-   o para quien lo prefiera). Se activa desde el menú del usuario y queda
-   guardado en esa computadora. Los sellos conservan su color de tinta y
-   el azul del centro da vida a lo que se toca: botones, horas, pestaña
-   activa y el filete bajo el membrete.
-   --------------------------------------------------------------------- */
+/* Modo oscuro: la misma hoja en grises, los sellos mantienen su color */
 :root[data-tema='oscuro'] {
   --papel: #1f2023;
   --papel-2: #18191b;
@@ -141,9 +129,7 @@ h3 { font-size: 1.05rem; font-weight: 700; }
 .chico { font-size: 0.85rem; }
 
 
-/* ---------------------------------------------------------------------
-   MEMBRETE (barra superior con la navegación)
-   --------------------------------------------------------------------- */
+/* Membrete (barra de arriba) */
 .membrete {
   background: var(--barra);
   color: var(--barra-texto);
@@ -165,7 +151,7 @@ h3 { font-size: 1.05rem; font-weight: 700; }
 }
 .navegacion a .bi { font-size: 1.05rem; opacity: 0.85; }
 .navegacion a.active .bi { opacity: 1; }
-/* En pantallas medianas el menú del admin (7 secciones) no entra: quedan solo los textos */
+/* pantallas medianas: el menú del admin no entra, solo texto */
 @media (min-width: 901px) and (max-width: 1280px) { .navegacion a .bi { display: none; } }
 .navegacion a:hover { background: var(--barra-hover); color: var(--barra-texto); }
 .navegacion a.active { background: var(--papel); color: var(--acento); font-weight: 700; }
@@ -196,16 +182,15 @@ h3 { font-size: 1.05rem; font-weight: 700; }
   .usuario { margin-left: auto; }
   .usuario-boton b { font-size: 0.85rem; }
 }
-/* En el celular la barra no queda fija: así no tapa media pantalla */
+/* en el celu la barra no queda fija */
 @media (max-width: 600px) {
-  /* No queda fija, pero sigue por encima de la página: así su menú no queda tapado */
+  /* igual va arriba de todo para que no se tape el menú */
   .membrete { position: relative; }
   .membrete-fila { min-height: 0; padding-top: 10px; }
   .marca { font-size: 1.05rem; }
 }
 
-/* Botón de la cuenta: en la PC nombre y rol; en el celular solo las iniciales
-   (así marca + cuenta entran en un renglón y la navegación en el otro) */
+/* botón de la cuenta (en el celu solo las iniciales) */
 .usuario-iniciales, .usuario-menu-quien { display: none; }
 @media (max-width: 600px) {
   .usuario-datos { display: none; }
@@ -222,9 +207,7 @@ h3 { font-size: 1.05rem; font-weight: 700; }
 }
 
 
-/* ---------------------------------------------------------------------
-   PÁGINA
-   --------------------------------------------------------------------- */
+/* Página */
 .pagina { max-width: 1480px; margin: 0 auto; padding: 32px 28px 64px; }
 .pagina-encabezado {
   display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px 24px; margin-bottom: 24px;
@@ -236,9 +219,7 @@ h3 { font-size: 1.05rem; font-weight: 700; }
 @media (max-width: 700px) { .pagina { padding: 20px 14px 48px; } }
 
 
-/* ---------------------------------------------------------------------
-   BOTONES
-   --------------------------------------------------------------------- */
+/* Botones */
 .boton {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 48px; padding: 0 22px; border-radius: var(--radio);
@@ -258,9 +239,7 @@ h3 { font-size: 1.05rem; font-weight: 700; }
 .boton-chico { min-height: 40px; padding: 0 14px; font-size: 0.9rem; }
 
 
-/* ---------------------------------------------------------------------
-   FORMULARIOS
-   --------------------------------------------------------------------- */
+/* Formularios */
 .formulario { display: grid; gap: 18px; }
 .campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px 20px; }
 .campo { display: grid; gap: 6px; align-content: start; }
@@ -285,15 +264,13 @@ textarea.entrada { min-height: 96px; resize: vertical; line-height: 1.45; }
 .buscador .entrada { padding-left: 44px; }
 
 
-/* ---------------------------------------------------------------------
-   AVISOS
-   --------------------------------------------------------------------- */
+/* Avisos */
 .aviso {
   display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: var(--radio);
   background: var(--papel-2); color: var(--tinta-2); border: 1px solid var(--filete);
 }
 .aviso .bi { font-size: 1.15rem; line-height: 1.3; }
-/* Avisos sueltos en la página (feriado, turnos a reprogramar): separados entre sí y del contenido */
+/* avisos sueltos con espacio entre ellos */
 .pagina > .aviso { margin-bottom: 14px; }
 .aviso-error { background: var(--rojo-fondo); color: var(--rojo); border-color: var(--borde-error); }
 .aviso-ok { background: var(--verde-fondo); color: var(--verde); border-color: var(--borde-ok); }
@@ -304,7 +281,7 @@ textarea.entrada { min-height: 96px; resize: vertical; line-height: 1.45; }
   border: 1.5px dashed var(--filete); border-radius: var(--radio);
 }
 .vacio .bi { font-size: 2rem; display: block; margin-bottom: 8px; color: var(--tinta-3); }
-/* Botones con texto largo dentro de un aviso vacío ("Ir al próximo día con turnos…"): en el celular, el texto baja de renglón */
+/* botones largos: en el celu el texto baja de renglón */
 .vacio .boton { white-space: normal; max-width: 100%; text-align: center; padding: 8px 18px; }
 
 .cargando { padding: 32px; color: var(--tinta-3); display: flex; gap: 10px; align-items: center; }
@@ -315,9 +292,7 @@ textarea.entrada { min-height: 96px; resize: vertical; line-height: 1.45; }
 @keyframes girar { to { transform: rotate(360deg); } }
 
 
-/* ---------------------------------------------------------------------
-   TABLAS (filetes de 1px, sin cajas)
-   --------------------------------------------------------------------- */
+/* Tablas (filetes de 1px, sin cajas) */
 .tabla-contenedor { overflow-x: auto; }
 .tabla { width: 100%; border-collapse: collapse; }
 .tabla th {
@@ -332,9 +307,7 @@ textarea.entrada { min-height: 96px; resize: vertical; line-height: 1.45; }
 .inactivo { color: var(--tinta-3); }
 
 
-/* ---------------------------------------------------------------------
-   SELLOS (estado de los turnos)
-   --------------------------------------------------------------------- */
+/* Sellos (estado de los turnos) */
 .sello {
   display: inline-block; padding: 3px 10px; border: 3px double currentColor; border-radius: 6px;
   font-weight: 800; font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase;
@@ -348,9 +321,9 @@ textarea.entrada { min-height: 96px; resize: vertical; line-height: 1.45; }
 .sello-cancelado { color: var(--rojo); }
 .sello-grande { font-size: 0.95rem; padding: 5px 14px; transform: rotate(-5deg); }
 
-/* El momento del sello: al cambiar de estado se "estampa" */
+/* animación del sello */
 .sello-nuevo { animation: estampar 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
-/* Termina en la rotación propia de cada sello (no se declara "to") */
+/* sin "to": termina en la rotación de cada sello */
 @keyframes estampar {
   from { transform: scale(1.25) rotate(-8deg); opacity: 0; }
 }
@@ -360,9 +333,7 @@ textarea.entrada { min-height: 96px; resize: vertical; line-height: 1.45; }
 }
 
 
-/* ---------------------------------------------------------------------
-   VENTANAS (diálogos)
-   --------------------------------------------------------------------- */
+/* Ventanas (diálogos) */
 .ventana {
   margin: auto; border: 0; border-radius: 14px; padding: 0; width: min(720px, calc(100vw - 24px));
   max-height: calc(100vh - 40px); box-shadow: var(--sombra-ventana); color: var(--tinta); background: var(--papel);
@@ -377,9 +348,7 @@ textarea.entrada { min-height: 96px; resize: vertical; line-height: 1.45; }
 .ventana-cuerpo { padding: 24px; overflow-y: auto; }
 
 
-/* ---------------------------------------------------------------------
-   INGRESO
-   --------------------------------------------------------------------- */
+/* Ingreso */
 .ingreso { min-height: 100vh; display: grid; grid-template-rows: auto 1fr; }
 .ingreso-centro { display: grid; place-items: center; padding: 40px 16px; background: var(--papel-2); }
 .ingreso-hoja {
@@ -397,9 +366,7 @@ textarea.entrada { min-height: 96px; resize: vertical; line-height: 1.45; }
 }
 
 
-/* ---------------------------------------------------------------------
-   MI AGENDA (médico)
-   --------------------------------------------------------------------- */
+/* Mi agenda (médico) */
 .agenda { display: grid; grid-template-columns: minmax(0, 1fr) 520px; gap: 0; align-items: start; }
 .agenda-principal { padding-right: 36px; }
 .agenda-lateral {
@@ -456,16 +423,14 @@ button.renglon:hover { background: var(--papel); }
   .siguiente { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; padding: 14px 16px; }
   .siguiente .hora-grande { font-size: 1.5rem; }
   .siguiente .sello { grid-column: 2; justify-self: start; }
-  /* En el celular el sello pasa debajo del nombre, así el nombre entra en una línea */
+  /* en el celu el sello va abajo del nombre */
   .renglon { grid-template-columns: 58px minmax(0, 1fr); row-gap: 4px; padding: 8px 6px; }
   .renglon .sello { grid-column: 2; justify-self: start; }
   .agenda-lateral { padding: 20px 14px; }
 }
 
 
-/* ---------------------------------------------------------------------
-   TURNOS DEL DÍA (recepción)
-   --------------------------------------------------------------------- */
+/* Turnos del día (recepción) */
 .selector-dia { display: flex; align-items: center; gap: 6px; }
 .selector-dia .entrada { width: auto; }
 .filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
@@ -492,7 +457,7 @@ button.renglon:hover { background: var(--papel); }
 .turno-fila small { display: block; color: var(--tinta-3); font-size: 0.82rem; }
 .turno-fila .acciones-fila { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 @media (max-width: 1250px) { .turno-fila { grid-template-columns: 70px minmax(0, 1.4fr) minmax(0, 1fr) 150px 320px; } }
-/* Turno que quedó en un feriado o en una ausencia del médico: hay que reprogramarlo */
+/* turno a reprogramar (cayó en feriado o ausencia) */
 .turno-fila.sin-atencion { box-shadow: inset 4px 0 0 var(--rojo); }
 .turno-fila small.alerta-fila { color: var(--rojo); font-weight: 700; margin-top: 2px; }
 .turno-fila.anulado .quien a { text-decoration: line-through; color: var(--tinta-3); }
@@ -502,7 +467,7 @@ button.renglon:hover { background: var(--papel); }
   .turno-fila .acciones-fila { grid-column: 1 / -1; justify-content: flex-start; flex-wrap: wrap; }
 }
 
-/* Tira de días: dos semanas con cuántos turnos hay cada día */
+/* Tira de días */
 .tira-dias {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 10px; margin-bottom: 22px;
 }
@@ -535,7 +500,7 @@ button.renglon:hover { background: var(--papel); }
   .ritmo { white-space: normal; }
 }
 
-/* Ritmo del médico hoy: en consulta, al día o atrasado */
+/* Ritmo del médico (al día o atrasado) */
 .ritmos { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
 .ritmo {
   display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid;
@@ -569,7 +534,7 @@ button.renglon:hover { background: var(--papel); }
 
 .bloqueado { color: var(--rojo); font-weight: 700; }
 
-/* Tablero del consultorio (recepción, HOY): verde en consulta, rojo esperando, azul ya atendido */
+/* Tablero del consultorio: verde adentro, rojo esperando, azul atendido */
 .tablero { margin-bottom: 26px; }
 .tablero-cabeza { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin-bottom: 10px; }
 .tablero-cabeza h2 { font-size: 1.2rem; }
@@ -616,9 +581,7 @@ button.renglon:hover { background: var(--papel); }
 .resultados button:hover { background: var(--papel-2); }
 
 
-/* ---------------------------------------------------------------------
-   FICHAS (paciente y médico)
-   --------------------------------------------------------------------- */
+/* Fichas (paciente y médico) */
 .ficha { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
 @media (max-width: 1000px) { .ficha { grid-template-columns: 1fr; } }
 .ficha-datos { display: grid; grid-template-columns: max-content 1fr; gap: 8px 24px; }
@@ -636,9 +599,7 @@ button.renglon:hover { background: var(--papel); }
 @media (max-width: 600px) { .franja { grid-template-columns: 1fr 1fr; } }
 
 
-/* ---------------------------------------------------------------------
-   MÉDICOS: filtros y fichas con foto
-   --------------------------------------------------------------------- */
+/* Médicos: filtros y fichas con foto */
 .filtros-medicos { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 18px; }
 .filtros-medicos .buscador { flex: 1 1 280px; }
 .filtros-medicos select.entrada { width: auto; min-width: 220px; flex: 0 1 auto; }
@@ -667,7 +628,7 @@ button.renglon:hover { background: var(--papel); }
   padding-top: 8px; border-top: 1px solid var(--filete); font-size: 0.85rem; color: var(--tinta-3);
 }
 .etiqueta-estado { border: 1.5px solid var(--borde-campo); border-radius: 6px; padding: 0 8px; color: var(--tinta-2); font-weight: 700; }
-/* La señal de que se puede tocar: "Ver ficha →" en color de enlace, y la flecha avanza */
+/* "Ver ficha →" con la flecha que se mueve */
 .ver-ficha { margin-left: auto; color: var(--enlace); font-weight: 700; white-space: nowrap; }
 .ver-ficha .bi { display: inline-block; transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
 .ficha-medico:hover .ver-ficha { text-decoration: underline; text-underline-offset: 3px; }
@@ -690,19 +651,14 @@ button.renglon:hover { background: var(--papel); }
 }
 
 
-/* ---------------------------------------------------------------------
-   PREGUNTAS (reemplazan a confirm / prompt del navegador)
-   --------------------------------------------------------------------- */
+/* Preguntas (en vez de confirm y prompt) */
 .ventana-chica { width: min(500px, calc(100vw - 24px)); }
 .pregunta > p { color: var(--tinta-2); }
 .boton-peligro-lleno { background: var(--rojo); border-color: var(--rojo); color: var(--papel); }
 .boton-peligro-lleno:hover { background: var(--rojo); border-color: var(--rojo); filter: brightness(0.92); }
 
 
-/* ---------------------------------------------------------------------
-   AVISOS DE "LISTO" (react-toastify con el estilo del panel)
-   Una hoja chica abajo a la derecha con el sello LISTO estampado.
-   --------------------------------------------------------------------- */
+/* Cartelitos de "Listo" (react-toastify) */
 .Toastify__toast-container { width: min(420px, calc(100vw - 24px)); }
 .Toastify__toast {
   font-family: var(--fuente); font-size: 0.95rem; color: var(--tinta); background: var(--papel);
@@ -714,7 +670,7 @@ button.renglon:hover { background: var(--papel); }
 .Toastify__toast.nota-error { background: var(--rojo-fondo); border-color: var(--borde-error); color: var(--rojo); font-weight: 700; }
 .nota-error .bi { font-size: 1.2rem; }
 @media (prefers-reduced-motion: reduce) { .sello-listo { animation: none; } }
-/* Aviso del consultorio: el médico terminó con un paciente */
+/* aviso de que el médico terminó */
 .Toastify__toast.nota-consultorio { border: 2px solid var(--verde); background: var(--verde-fondo); }
 .nota-consultorio .nota > .bi { font-size: 1.6rem; color: var(--verde); }
 .nota-consultorio strong { display: block; color: var(--tinta); }
@@ -723,9 +679,7 @@ button.renglon:hover { background: var(--papel); }
 }
 
 
-/* ---------------------------------------------------------------------
-   USUARIOS: lista y perfil con historial
-   --------------------------------------------------------------------- */
+/* Usuarios: lista y perfil con historial */
 .enlace-fuerte { font-weight: 700; color: var(--tinta); text-decoration: underline; text-decoration-color: var(--filete); text-underline-offset: 4px; }
 .enlace-fuerte:hover { color: var(--enlace); text-decoration-color: currentColor; }
 .debajo { display: block; color: var(--tinta-3); font-size: 0.85rem; }
@@ -747,10 +701,7 @@ button.renglon:hover { background: var(--papel); }
 .historial-item.es-borrado .bi { color: var(--rojo); }
 
 
-/* ---------------------------------------------------------------------
-   VOLVER (arriba de cada ficha): botón chico con borde, no un enlace
-   subrayado. Al pasar el mouse la flecha se corre hacia atrás.
-   --------------------------------------------------------------------- */
+/* Botón Volver de las fichas */
 .volver {
   display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px 0 10px; margin-bottom: 14px;
   border: 1px solid var(--filete); border-radius: 8px; background: var(--papel);
@@ -761,16 +712,14 @@ button.renglon:hover { background: var(--papel); }
 .volver:hover { border-color: var(--acento); color: var(--acento); background: var(--papel-2); }
 .volver:hover .bi { transform: translateX(-3px); }
 
-/* Aviso de turnos ya dados al cargar una ausencia */
+/* turnos afectados por una ausencia */
 .turnos-afectados { margin-top: 12px; }
 .turnos-afectados ul { margin: 8px 0 4px; padding-left: 18px; color: var(--tinta); font-weight: 500; }
 .turnos-afectados li { padding: 2px 0; }
 .turnos-afectados .boton-texto { padding: 0; color: var(--rojo); }
 
 
-/* ---------------------------------------------------------------------
-   FERIADOS
-   --------------------------------------------------------------------- */
+/* Feriados */
 .franja-feriado { grid-template-columns: 200px minmax(0, 420px) auto; justify-content: start; margin-bottom: 18px; }
 @media (max-width: 600px) { .franja-feriado { grid-template-columns: 1fr; } }
 .feriados { list-style: none; margin: 0; padding: 0; max-width: 860px; }
@@ -784,9 +733,7 @@ button.renglon:hover { background: var(--papel); }
 .feriados li.pasado .feriado-fecha, .feriados li.pasado .feriado-nombre { color: var(--tinta-3); }
 .turnos-afectados a { color: inherit; }
 
-/* ---------------------------------------------------------------------
-   ACCESO AL PANEL (Empleados y ficha del médico)
-   --------------------------------------------------------------------- */
+/* Acceso al panel (Empleados y ficha del médico) */
 .acceso-panel { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
 .acceso-panel a { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 .acceso-panel a:hover { text-decoration: underline; }
@@ -795,18 +742,13 @@ button.renglon:hover { background: var(--papel); }
 .acceso-no { display: inline-flex; align-items: center; gap: 6px; color: var(--tinta-3); }
 .acceso-panel.compacto .boton { padding-block: 4px; }
 
-/* Íconos en los títulos de sección (fichas, agenda, historial) */
+/* íconos de los títulos */
 h2 > .bi { color: var(--acento); margin-right: 10px; font-size: 0.9em; }
 
 
-/* ---------------------------------------------------------------------
-   ASISTENTE (chat de ayuda con preguntas predefinidas)
-   Botón "Ayuda" fijo abajo a la derecha y una ventanita con el membrete
-   del centro arriba. Respuestas del asistente sobre papel; las preguntas
-   elegidas, en el azul de los botones.
-   --------------------------------------------------------------------- */
+/* Asistente de ayuda */
 .pagina { padding-bottom: 120px; }   /* que el botón "Ayuda" no tape lo último de la página */
-/* Los avisos van abajo al centro: así no tapan los botones de cada turno (a la derecha) ni el botón "Ayuda" */
+/* los cartelitos abajo al centro, para no tapar botones */
 
 .asistente-lanzador {
   position: fixed; right: 24px; bottom: 24px; z-index: 40;
@@ -832,7 +774,7 @@ h2 > .bi { color: var(--acento); margin-right: 10px; font-size: 0.9em; }
 }
 @keyframes asistente-abre { from { opacity: 0; transform: translateY(12px); } }
 
-/* Cabecera: el mismo membrete azul con su filete de 4px */
+/* cabecera azul */
 .asistente-cabecera {
   display: flex; align-items: center; gap: 12px; padding: 14px 12px 14px 16px;
   background: var(--barra); color: var(--barra-texto); border-bottom: 4px solid var(--barra-borde);
@@ -882,7 +824,7 @@ h2 > .bi { color: var(--acento); margin-right: 10px; font-size: 0.9em; }
 }
 .asistente-ir:hover { border-color: var(--enlace); }
 
-/* "Escribiendo…": tres puntos */
+/* los tres puntitos de "escribiendo" */
 .burbuja-escribiendo { display: inline-flex; gap: 5px; padding: 15px 16px; }
 .burbuja-escribiendo span {
   width: 7px; height: 7px; border-radius: 50%; background: var(--tinta-3);
@@ -892,7 +834,7 @@ h2 > .bi { color: var(--acento); margin-right: 10px; font-size: 0.9em; }
 .burbuja-escribiendo span:nth-child(3) { animation-delay: 0.3s; }
 @keyframes puntito { 0%, 80%, 100% { opacity: 0.3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
 
-/* Preguntas para elegir (no se escribe) */
+/* preguntas para elegir */
 .asistente-pie {
   border-top: 1px solid var(--filete); background: var(--papel);
   padding: 12px 16px 14px; max-height: 42%; overflow-y: auto;
@@ -918,7 +860,7 @@ h2 > .bi { color: var(--acento); margin-right: 10px; font-size: 0.9em; }
   color: var(--enlace); font: 700 0.75rem var(--fuente); letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer; border-radius: 6px;
 }
 
-/* Celular: la ayuda ocupa toda la pantalla y el botón queda solo con el ícono */
+/* en el celu ocupa toda la pantalla */
 @media (max-width: 700px) {
   .asistente-lanzador { right: 14px; bottom: 14px; width: 56px; padding: 0; justify-content: center; }
   .asistente-lanzador span { display: none; }
@@ -932,16 +874,16 @@ h2 > .bi { color: var(--acento); margin-right: 10px; font-size: 0.9em; }
   .burbuja-escribiendo span { animation: none; opacity: 0.6; }
 }
 
-/* Botón con aspecto de enlace (ej: "ver 2 anulados" en el resumen de Turnos) */
+/* botón que parece enlace */
 .enlace-boton { background: none; border: 0; padding: 0; font: inherit; color: var(--azul); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .enlace-boton:hover { text-decoration-thickness: 2px; }
 .enlace-boton:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; border-radius: 2px; }
-/* "Deshacer" dentro del cartelito de Listo */
+/* botón Deshacer del cartelito */
 .nota:has(.nota-deshacer) { flex-wrap: wrap; row-gap: 10px; }
 .nota:has(.nota-deshacer) > span:nth-child(2) { flex: 1 1 150px; }
 .nota-deshacer { margin-left: auto; flex-shrink: 0; }
 
-/* Médico sin panel: recepción lo hace pasar y marca cuando sale */
+/* médico sin panel (lo maneja recepción) */
 .medico-del-dia > header .interruptor { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; cursor: pointer; padding: 4px 10px; border: 1px solid var(--filete); border-radius: 999px; background: var(--papel); }
 .medico-del-dia > header .interruptor:has(input:checked) { border-color: var(--borde-azul); background: var(--azul-fondo); font-weight: 600; }
 .interruptor input { width: 18px; height: 18px; accent-color: var(--acento); }

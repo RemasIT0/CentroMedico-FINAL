@@ -1,13 +1,4 @@
-/* =====================================================================
-   DAR UN TURNO (recepción)
-   ---------------------------------------------------------------------
-   Tres pasos en una sola ventana:
-     1. Paciente: se busca por DNI o apellido, o se carga uno nuevo.
-     2. Médico (y especialidad, si atiende más de una).
-     3. Día y cupo: se muestran SOLO los días que tienen cupos libres y,
-        al elegir uno, sus horarios libres (los calcula el servidor a
-        partir de los horarios del médico, feriados y ausencias).
-   ===================================================================== */
+// Dar turno: elegir paciente, médico, día y hora
 import { useEffect, useState } from 'react';
 import { api, mensajeDe } from '../servicios/api';
 import { useDatos } from '../utilidades/useDatos';
@@ -17,11 +8,12 @@ import { avisarListo } from './Notificaciones';
 import type { FormEvent } from 'react';
 import type { CambioDeCampo, CuposDelDia, DiaConCupo, Medico, ObraSocial, PacienteResumen } from '../tipos';
 
-// El paciente elegido para el turno (de la búsqueda, recién cargado o el de su ficha)
+// paciente elegido
 type PacienteElegido = { id: number; dni: string; nombre: string; apellido: string };
 
 type Props = { fechaInicial?: string; pacienteInicial?: PacienteElegido | null; alTerminar: (dioTurno: boolean) => void };
 
+// Ventana de dar turno
 export default function DarTurno({ fechaInicial = hoy(), pacienteInicial = null, alTerminar }: Props) {
   const [paciente, setPaciente] = useState<PacienteElegido | null>(pacienteInicial);
   const [medicoId, setMedicoId] = useState('');
@@ -39,6 +31,7 @@ export default function DarTurno({ fechaInicial = hoy(), pacienteInicial = null,
   useEffect(() => setHora(''), [medicoId, fecha]);
   useEffect(() => setEspecialidadId(medico?.especialidades.length === 1 ? String(medico.especialidades[0].id) : ''), [medico]);
 
+  // Guarda el turno
   async function confirmar() {
     setGuardando(true);
     setError('');
@@ -52,7 +45,7 @@ export default function DarTurno({ fechaInicial = hoy(), pacienteInicial = null,
     } catch (e) {
       setError(mensajeDe(e));
       setGuardando(false);
-      setRecargarCupos((n) => n + 1); // por si otro tomó ese cupo mientras tanto
+      setRecargarCupos((n) => n + 1); // por si alguien lo tomó recién
     }
   }
 
@@ -114,10 +107,7 @@ export default function DarTurno({ fechaInicial = hoy(), pacienteInicial = null,
   );
 }
 
-// Día + cupos libres de un médico (lo usan "Dar turno" y "Reprogramar").
-// En lugar de un calendario, se muestran directamente los DÍAS QUE TIENEN CUPOS
-// libres (próximos 60 días), con cuántos quedan; al elegir uno aparecen sus horarios.
-// Todo lo calcula el servidor: horarios, feriados, ausencias y turnos ya dados.
+// Días con cupo y sus horarios (lo usan Dar turno y Reprogramar)
 type PropsDiaYHora = {
   id: string;
   medicoId: string;
@@ -125,13 +115,16 @@ type PropsDiaYHora = {
   alCambiarFecha: (fecha: string) => void;
   hora: string;
   alElegirHora: (hora: string) => void;
-  recargar?: number; // al cambiar, vuelve a pedir los cupos (por si otro tomó uno)
+  recargar?: number; // si cambia, vuelve a pedir los cupos
 };
 
-const DIAS_A_LA_VISTA = 12; // el resto, con "Ver más días"
+const DIAS_A_LA_VISTA = 12;
+// "lun", "mar"...
 const diaSemana = (fecha: string) => new Date(`${fecha}T12:00:00Z`).toLocaleDateString('es-AR', { weekday: 'short', timeZone: 'UTC' }).replace('.', '');
+// "dic", "ene"...
 const mesCorto = (fecha: string) => new Date(`${fecha}T12:00:00Z`).toLocaleDateString('es-AR', { month: 'short', timeZone: 'UTC' }).replace('.', '');
 
+// Botones de días con cupo y después los horarios
 export function ElegirDiaYHora({ id, medicoId, fecha, alCambiarFecha, hora, alElegirHora, recargar = 0 }: PropsDiaYHora) {
   const dias = useDatos<DiaConCupo[]>(medicoId ? `/turnos/dias-libres?medico_id=${medicoId}` : null);
   const lista = dias.datos || [];
@@ -142,12 +135,12 @@ export function ElegirDiaYHora({ id, medicoId, fecha, alCambiarFecha, hora, alEl
   const { recargar: pedirCupos } = cupos;
   useEffect(() => { if (recargar) { pedirDias(); pedirCupos(); } }, [recargar, pedirDias, pedirCupos]);
 
-  // Si el día que venía elegido no tiene cupos (o se cambió de médico), se pasa al primero que sí tiene
+  // si el día elegido no tiene cupos, salta al primero que tenga
   useEffect(() => {
     if (dias.datos?.length && !dias.datos.some((d) => d.fecha === fecha)) alCambiarFecha(dias.datos[0].fecha);
   }, [dias.datos, fecha, alCambiarFecha]);
 
-  // El día elegido siempre queda a la vista, aunque esté más adelante
+  // el día elegido siempre se ve
   const posicion = lista.findIndex((d) => d.fecha === fecha);
   const visibles = verTodos ? lista : lista.slice(0, Math.max(DIAS_A_LA_VISTA, posicion + 1));
   const libres = cupos.datos?.libres || [];
@@ -198,7 +191,7 @@ export function ElegirDiaYHora({ id, medicoId, fecha, alCambiarFecha, hora, alEl
   );
 }
 
-// Buscar un paciente existente o cargar uno nuevo en el momento
+// Buscar paciente o cargar uno nuevo
 function ElegirPaciente({ alElegir }: { alElegir: (paciente: PacienteElegido) => void }) {
   const [texto, setTexto] = useState('');
   const [nuevo, setNuevo] = useState(false);
@@ -234,13 +227,14 @@ function ElegirPaciente({ alElegir }: { alElegir: (paciente: PacienteElegido) =>
   );
 }
 
-// Lo mínimo para dar el turno; el resto de los datos se completa en su ficha
+// Alta rápida de paciente (lo mínimo para el turno)
 function PacienteRapido({ dniInicial, alGuardar, alCancelar }: { dniInicial: string; alGuardar: (paciente: PacienteElegido) => void; alCancelar: () => void }) {
   const [datos, setDatos] = useState({ dni: dniInicial, nombre: '', apellido: '', telefono: '', obra_social_id: '' });
   const [error, setError] = useState('');
   const obras = useDatos<ObraSocial[]>('/obras-sociales');
   const cambiar = (campo: string) => (e: CambioDeCampo) => setDatos({ ...datos, [campo]: e.target.value });
 
+  // Guarda el paciente nuevo
   async function guardar(e: FormEvent) {
     e.preventDefault();
     setError('');

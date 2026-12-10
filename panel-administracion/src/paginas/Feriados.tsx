@@ -1,14 +1,4 @@
-/* =====================================================================
-   FERIADOS (solo admin)
-   ---------------------------------------------------------------------
-   Días en que el centro no atiende. En esas fechas el servidor no ofrece
-   cupos, ni en la página web ni en recepción (servidor/logica/cupos.ts).
-   Sirve también para cierres propios: feriados provinciales, días no
-   laborables o vacaciones de todo el centro.
-
-   Si al cargar un feriado ya había turnos dados ese día, se listan para
-   avisarles a los pacientes y reprogramarlos.
-   ===================================================================== */
+// Feriados y cierres del centro (los carga el admin, ese día no hay cupos)
 import { useState } from 'react';
 import { api, mensajeDe } from '../servicios/api';
 import { useDatos } from '../utilidades/useDatos';
@@ -19,10 +9,12 @@ import { avisarListo, confirmar } from '../componentes/Notificaciones';
 import type { FormEvent } from 'react';
 import type { Feriado, TurnoAfectado } from '../tipos';
 
-// Días entre hoy y una fecha "AAAA-MM-DD"
+// Días que faltan hasta esa fecha
 const diasHasta = (fecha: string) => Math.round((Date.parse(`${fecha}T12:00:00Z`) - Date.parse(`${hoy()}T12:00:00Z`)) / 86400000);
+// "hoy", "mañana" o "en 5 días"
 const cuandoEs = (dias: number) => (dias === 0 ? 'hoy' : dias === 1 ? 'mañana' : `en ${dias} días`);
 
+// Pantalla de feriados
 export default function Feriados() {
   const feriados = useDatos<Feriado[]>('/feriados');
   const [nuevo, setNuevo] = useState({ fecha: '', nombre: '' });
@@ -36,6 +28,7 @@ export default function Feriados() {
   const lista = vista === 'proximos' ? proximos : todos.filter((f) => f.fecha.startsWith(vista));
   const siguiente = proximos[0];
 
+  // Carga un feriado
   async function agregar(e: FormEvent) {
     e.preventDefault();
     setError('');
@@ -48,6 +41,7 @@ export default function Feriados() {
     } catch (err) { setError(mensajeDe(err)); }
   }
 
+  // Quita un feriado
   async function quitar(f: Feriado) {
     if (!await confirmar({ titulo: 'Quitar feriado', mensaje: `¿Quitar ${f.nombre} (${fechaLarga(f.fecha).toLowerCase()})? Ese día se vuelven a ofrecer cupos según los horarios de cada médico.`, aceptar: 'Quitar', peligro: true })) return;
     setError('');

@@ -1,4 +1,4 @@
-/* Formulario con todos los datos personales del paciente (crear o modificar). */
+// Formulario de datos personales del paciente (alta o modificación)
 import { useState } from 'react';
 import { api, mensajeDe } from '../servicios/api';
 import { useDatos } from '../utilidades/useDatos';
@@ -7,7 +7,7 @@ import { avisarListo } from './Notificaciones';
 import type { FormEvent, InputHTMLAttributes } from 'react';
 import type { CambioDeCampo, FichaPaciente, Localidad, ObraSocial } from '../tipos';
 
-// Los datos del formulario, como texto (así los manejan los campos)
+// datos del formulario como texto
 type DatosFormulario = Record<string, string>;
 
 const VACIO: DatosFormulario = {
@@ -17,6 +17,7 @@ const VACIO: DatosFormulario = {
 
 type Props = { paciente?: FichaPaciente | null; alGuardar: (id: number) => void; alCancelar: () => void };
 
+// Formulario del paciente
 export default function FormularioPaciente({ paciente = null, alGuardar, alCancelar }: Props) {
   const [datos, setDatos] = useState<DatosFormulario>(() => {
     if (!paciente) return VACIO;
@@ -31,6 +32,7 @@ export default function FormularioPaciente({ paciente = null, alGuardar, alCance
   const localidades = useDatos<Localidad[]>('/localidades');
   const cambiar = (campo: string) => (e: CambioDeCampo) => setDatos({ ...datos, [campo]: e.target.value });
 
+  // Manda los datos al servidor
   async function guardar(e: FormEvent) {
     e.preventDefault();
     setGuardando(true);
@@ -45,6 +47,7 @@ export default function FormularioPaciente({ paciente = null, alGuardar, alCance
     }
   }
 
+  // Arma un campo de texto
   const texto = (campo: string, etiqueta: string, extra: InputHTMLAttributes<HTMLInputElement> = {}) => (
     <Campo etiqueta={etiqueta} id={`p-${campo}`}>
       <input id={`p-${campo}`} className="entrada" value={datos[campo]} onChange={cambiar(campo)} {...extra} />

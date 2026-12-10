@@ -1,16 +1,5 @@
-/* =====================================================================
-   SESIÓN DEL USUARIO
-   ---------------------------------------------------------------------
-   Guarda quién está usando el panel y lo comparte con todas las pantallas.
-     const { usuario, ingresar, salir } = useSesion();
-
-   usuario = { id, usuario, correo, rol, nombre, medico_id }  (o null si no ingresó)
-     rol: 'admin' | 'medico' | 'secretaria'
-     medico_id: si tiene agenda propia (médicos, o un admin que también atiende)
-
-   IMPORTANTE: ocultar un botón acá es solo comodidad visual. Quien
-   realmente decide qué puede hacer cada rol es el servidor.
-   ===================================================================== */
+// Sesión: quién está usando el panel, compartido con todas las pantallas.
+// Ocultar botones acá es solo visual, los permisos de verdad los controla el servidor.
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { api, cuandoVenzaLaSesion } from '../servicios/api';
@@ -25,11 +14,12 @@ type Sesion = {
 
 const ContextoSesion = createContext<Sesion | null>(null);
 
+// Guarda la sesión y la reparte a las pantallas
 export function ProveedorSesion({ children }: { children: ReactNode }) {
   const [usuario, setUsuario] = useState<Usuario | null>(null);
   const [cargando, setCargando] = useState(true);
 
-  // Al abrir el panel: ¿ya había una sesión abierta?
+  // al abrir, se fija si ya había sesión
   useEffect(() => {
     api.get<Usuario>('/sesion/yo')
       .then(setUsuario)
@@ -54,20 +44,21 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
   );
 }
 
+// Usuario, ingresar y salir
 export function useSesion(): Sesion {
   const sesion = useContext(ContextoSesion);
   if (!sesion) throw new Error('useSesion se usa dentro de <ProveedorSesion>');
   return sesion;
 }
 
-// Las pantallas del panel solo se muestran con sesión abierta: ahí el usuario siempre existe
+// El usuario logueado (adentro del panel siempre existe)
 export function useUsuario(): Usuario {
   const { usuario } = useSesion();
   if (!usuario) throw new Error('No hay sesión abierta');
   return usuario;
 }
 
-// Ayudas para decidir qué mostrar según el rol
+// según el rol
 type QuizasUsuario = Usuario | null | undefined;
 export const esAdmin = (usuario: QuizasUsuario) => usuario?.rol === 'admin';
 export const esRecepcion = (usuario: QuizasUsuario) => usuario?.rol === 'admin' || usuario?.rol === 'secretaria';

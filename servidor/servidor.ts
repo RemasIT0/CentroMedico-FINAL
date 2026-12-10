@@ -1,18 +1,5 @@
-/* =====================================================================
-   SERVIDOR DEL CENTRO MÉDICO PALACIO (punto de entrada)
-   ---------------------------------------------------------------------
-   Arrancar:   npm run dev      (se reinicia solo al guardar cambios)
-               npm start        (producción)
-
-   Qué hace:
-     /api/publico/...  lo que usa la página web para sacar turnos (sin sesión)
-     /api/sesion/...   entrar y salir del panel
-     /api/...          todo lo del panel (pide sesión iniciada)
-     /                 la página pública ya compilada   (pagina-publica/dist)
-     /administracion   el panel ya compilado            (panel-administracion/dist)
-
-   Cada grupo de direcciones está en su archivo de la carpeta "rutas".
-   ===================================================================== */
+// Servidor del centro. npm run dev para programar, npm start en producción.
+// Cada grupo de rutas está en su archivo dentro de rutas/
 import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
@@ -41,13 +28,11 @@ if (CONFIG.produccion) app.set('trust proxy', 1); // detrás del proxy del hosti
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
 
-// ---------------------------------------------------------------------
-// API
-// ---------------------------------------------------------------------
+// Rutas de la API
 app.use('/api/publico', rutasPublicas);
 app.use('/api/sesion', rutasSesion);
 
-// De acá para abajo, todo exige sesión iniciada
+// de acá para abajo hay que estar logueado
 app.use('/api', requiereSesion);
 app.use('/api/turnos', rutasTurnos);
 app.use('/api/pacientes', rutasPacientes);
@@ -59,25 +44,20 @@ app.use('/api', rutasListas);
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Esa dirección no existe.' }));
 
-// ---------------------------------------------------------------------
-// PÁGINAS YA COMPILADAS (npm run build en cada carpeta)
-// ---------------------------------------------------------------------
 const carpetaPanel = path.join(CONFIG.carpetaProyecto, 'panel-administracion', 'dist');
 const carpetaPublica = path.join(CONFIG.carpetaProyecto, 'pagina-publica', 'dist');
 
-// Fotos de los médicos (pagina-publica/public/img): las usan la web y el panel
+// Fotos de los médicos (las usan la web y el panel)
 app.use('/img', express.static(path.join(CONFIG.carpetaProyecto, 'pagina-publica', 'public', 'img')));
 
 if (fs.existsSync(carpetaPanel)) {
   app.use('/administracion', express.static(carpetaPanel));
-  // Cualquier dirección del panel abre su index.html (el panel decide qué pantalla mostrar)
+  // cualquier ruta del panel devuelve su index.html
   app.get('/administracion/{*resto}', (req, res) => res.sendFile(path.join(carpetaPanel, 'index.html')));
 }
 if (fs.existsSync(carpetaPublica)) app.use('/', express.static(carpetaPublica));
 
-// ---------------------------------------------------------------------
-// ERRORES: cualquier error de las rutas termina acá
-// ---------------------------------------------------------------------
+// Manejo de errores: todo lo que falla en las rutas cae acá
 app.use((error: any, req: Request, res: Response, _next: NextFunction) => {
   if (error instanceof ErrorDeDatos) return res.status(error.estado).json({ error: error.message });
 
@@ -86,7 +66,7 @@ app.use((error: any, req: Request, res: Response, _next: NextFunction) => {
 
   if (error.type === 'entity.parse.failed') return res.status(400).json({ error: 'Datos mal enviados.' });
 
-  // Error inesperado: el detalle queda en la consola del servidor, no se le muestra al usuario
+  // error raro: se loguea en consola y al usuario le llega un mensaje genérico
   console.error(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl}\n`, error);
   res.status(500).json({ error: 'Ocurrió un error en el servidor. Intentá de nuevo.' });
 });

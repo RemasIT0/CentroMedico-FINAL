@@ -1,10 +1,4 @@
-/* =====================================================================
-   PERFIL DE UN USUARIO (solo admin)
-   ---------------------------------------------------------------------
-   Sus datos, cuándo entró por última vez y el historial de lo que hizo,
-   agrupado por día y con la hora de cada acción. Se puede filtrar por
-   tipo de acción (turnos, pacientes, entradas al panel...).
-   ===================================================================== */
+// Perfil de un usuario: sus datos y todo lo que hizo
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useDatos } from '../utilidades/useDatos';
@@ -14,7 +8,7 @@ import { AvisoError, Cargando, Vacio, Ventana, Volver, Icono } from '../componen
 import { FormularioUsuario } from './Usuarios';
 import type { Actividad, UsuarioDelPanel } from '../tipos';
 
-// Filtros del historial: [valor, texto, qué movimientos entran]
+// filtros del historial
 const FILTROS: [valor: string, texto: string, entra: (a: Actividad) => boolean][] = [
   ['todo', 'Todo', () => true],
   ['turnos', 'Turnos y consultas', (a) => a.tabla === 'turnos' || a.tabla === 'consultas'],
@@ -23,6 +17,7 @@ const FILTROS: [valor: string, texto: string, entra: (a: Actividad) => boolean][
   ['ingresos', 'Entradas al panel', (a) => a.accion === 'ingresar'],
 ];
 
+// Pantalla del perfil
 export default function PerfilUsuario() {
   const { id } = useParams();
   const usuarios = useDatos<UsuarioDelPanel[]>('/usuarios');
@@ -36,7 +31,7 @@ export default function PerfilUsuario() {
 
   const pasa = (FILTROS.find(([valor]) => valor === filtro) ?? FILTROS[0])[2];
   const movimientos = (actividad.datos || []).filter(pasa);
-  // Agrupados por día, en el orden en que llegan (lo más nuevo primero)
+  // agrupados por día
   const porDia: { dia: string; items: Actividad[] }[] = [];
   for (const a of movimientos) {
     const dia = diaDe(a.fecha);

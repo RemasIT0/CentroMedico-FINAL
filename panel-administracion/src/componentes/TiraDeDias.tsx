@@ -1,30 +1,21 @@
-/* =====================================================================
-   TIRA DE DÍAS (la usan "Turnos" de recepción y "Mi agenda" del médico)
-   ---------------------------------------------------------------------
-   Dos semanas, de lunes a domingo, con cuántos turnos hay cada día, para
-   ver de un vistazo qué días tienen pacientes sin ir entrando de a uno.
-   El médico solo cuenta los suyos (lo controla el servidor).
-   ProximoDiaConTurnos: botón para saltar al próximo día con turnos.
-   ===================================================================== */
+// Tira de días de recepción
 import { useEffect, useRef, useState } from 'react';
 import { useDatos } from '../utilidades/useDatos';
 import { hoy, sumarDias, fechaLarga } from '../utilidades/formato';
 import type { DiaConTurnos, Feriado } from '../tipos';
 
-// ---------------------------------------------------------------------
-// TIRA DE DÍAS: dos semanas (de lunes a domingo) con cuántos turnos hay
-// cada día. Las flechas pasan de a una semana. Así, de un vistazo, se ve
-// qué días tienen turnos sin ir entrando día por día.
-// ---------------------------------------------------------------------
 const DIAS_DE_LA_TIRA = 14;
+// Lunes de esa semana
 const lunesDe = (fecha: string) => sumarDias(fecha, -((new Date(`${fecha}T12:00:00Z`).getUTCDay() + 6) % 7));
+// "lun", "mar"...
 const diaCorto = (fecha: string) => new Date(`${fecha}T12:00:00Z`).toLocaleDateString('es-AR', { weekday: 'short', timeZone: 'UTC' }).replace('.', '');
+// "dic", "ene"...
 const mesCorto = (fecha: string) => new Date(`${fecha}T12:00:00Z`).toLocaleDateString('es-AR', { month: 'short', timeZone: 'UTC' }).replace('.', '');
 
+// Dos semanas con cuántos turnos hay cada día
 export default function TiraDeDias({ fecha, alElegir, cambios }: { fecha: string; alElegir: (fecha: string) => void; cambios: number }) {
   const [desde, setDesde] = useState(() => lunesDe(fecha));
-  // Cuando CAMBIA el día elegido (flechas de día, calendario, enlace) y queda fuera de la tira,
-  // la tira lo sigue. Las flechas de semana, en cambio, la mueven libremente.
+  // si el día elegido queda afuera, la tira lo sigue
   const fechaAnterior = useRef(fecha);
   useEffect(() => {
     if (fechaAnterior.current === fecha) return;
@@ -41,7 +32,7 @@ export default function TiraDeDias({ fecha, alElegir, cambios }: { fecha: string
   const feriadoDe = new Map((feriados.datos || []).map((f) => [f.fecha, f.nombre]));
   const dias = Array.from({ length: DIAS_DE_LA_TIRA }, (_, i) => sumarDias(desde, i));
   const total = (conteo.datos || []).reduce((suma, d) => suma + d.turnos, 0);
-  // En pantallas angostas la tira se desplaza de costado: el día elegido siempre queda a la vista
+  // en pantallas chicas, que se vea el día elegido
   const lista = useRef<HTMLDivElement>(null);
   useEffect(() => {
     lista.current?.querySelector<HTMLElement>("[aria-pressed='true']")?.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -81,7 +72,7 @@ export default function TiraDeDias({ fecha, alElegir, cambios }: { fecha: string
   );
 }
 
-// Cuando el día está vacío: botón para saltar al próximo día que tiene turnos (busca hasta 3 meses)
+// Botón para saltar al próximo día con turnos
 export function ProximoDiaConTurnos({ despuesDe, alElegir }: { despuesDe: string; alElegir: (fecha: string) => void }) {
   const desde = sumarDias(despuesDe, 1);
   const proximos = useDatos<DiaConTurnos[]>(`/turnos/por-dia?desde=${desde}&hasta=${sumarDias(desde, 90)}`);

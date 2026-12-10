@@ -2,12 +2,13 @@ import { MEDICOS_POR_ESPECIALIDAD } from '../datos/medicos';
 import type { MedicoWeb } from '../api/turnos';
 import { CabeceraPaso, Botonera, BotonAtras, FotoMedico, accesibleConTeclado } from './ui';
 
-// Paso 3: elegir el profesional de la especialidad elegida
+// Paso 3: médico
 type Props = {
   activo: boolean; vez: number; especialidad: string; medico: MedicoWeb | null;
   onElegir: (medico: MedicoWeb) => void; onAtras: () => void;
 };
 
+// Lista de médicos de la especialidad
 export default function PasoMedico({ activo, vez, especialidad, medico, onElegir, onAtras }: Props) {
   const medicos = MEDICOS_POR_ESPECIALIDAD[especialidad] || [];
   return (
@@ -15,7 +16,7 @@ export default function PasoMedico({ activo, vez, especialidad, medico, onElegir
       <CabeceraPaso icono="bi-person-badge" titulo="Seleccionar Profesional" activo={activo}>
         Médicos disponibles en {especialidad || '-'}
       </CabeceraPaso>
-      {/* "vez" cambia cada vez que se entra al paso: las tarjetas vuelven a aparecer animadas */}
+      {/* vez reinicia la animación */}
       <div key={vez} className="flex w-full max-w-[600px] flex-col gap-3 text-left">
         {medicos.map((m, i) => {
           const elegido = medico?.id === m.id;

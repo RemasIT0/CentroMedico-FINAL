@@ -1,20 +1,4 @@
-/* =====================================================================
-   USUARIOS (solo admin): quién puede entrar al panel y con qué rol.
-   ---------------------------------------------------------------------
-   Cada usuario entra con su NOMBRE DE USUARIO (o con su correo, si lo tiene).
-   Lo más cómodo es darle acceso desde Empleados o desde la ficha del médico:
-   la persona ya queda vinculada y se sugiere el nombre de usuario.
-   - Médico: hay que vincularlo con su ficha de médico (así ve su agenda).
-   - Secretaría: conviene vincularla con su ficha de empleado.
-   - Admin: puede vincularse con un médico si además atiende.
-   BLOQUEAR EL ACCESO: botón "Bloquear acceso" en la fila. El usuario no
-   se borra (queda su historial) y se le puede devolver el acceso cuando
-   se quiera. Si estaba usando el panel, queda afuera en el acto. A un
-   administrador no se le puede bloquear (para bloquearlo, primero hay
-   que cambiarle el rol).
-   La lista se ordena por la última actividad. Tocando un usuario se abre
-   su perfil con el historial de lo que hizo (PerfilUsuario.tsx).
-   ===================================================================== */
+// Usuarios del panel (solo admin)
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, mensajeDe } from '../servicios/api';
@@ -27,6 +11,7 @@ import { avisarListo, confirmar, pedirTexto } from '../componentes/Notificacione
 import type { FormEvent } from 'react';
 import type { CambioDeCampo, Empleado, Medico, Rol, UsuarioDelPanel } from '../tipos';
 
+// Pantalla de usuarios
 export default function Usuarios() {
   const yo = useUsuario();
   const usuarios = useDatos<UsuarioDelPanel[]>('/usuarios', { cadaSegundos: 60 });
@@ -35,6 +20,7 @@ export default function Usuarios() {
   const lista = usuarios.datos || [];
   const hoyEntraron = lista.filter((u) => u.ultima_conexion && diaDe(u.ultima_conexion) === hoy()).length;
 
+  // Le pone una contraseña nueva
   async function nuevaClave(u: UsuarioDelPanel) {
     const clave = await pedirTexto({ titulo: 'Nueva contraseña', mensaje: `Para ${u.nombre} (entra como ${u.usuario}). Después pasásela en persona.`, etiqueta: 'Contraseña nueva (mínimo 8 caracteres)', tipoCampo: 'password', minimo: 8, aceptar: 'Cambiar contraseña' });
     if (!clave) return;
@@ -42,6 +28,7 @@ export default function Usuarios() {
     try { await api.post(`/usuarios/${u.id}/clave`, { clave }); avisarListo(`Contraseña cambiada para ${u.usuario}.`); } catch (e) { setError(mensajeDe(e)); }
   }
 
+  // Bloquea o devuelve el acceso
   async function cambiarAcceso(u: UsuarioDelPanel, activo: boolean) {
     const ok = await confirmar(activo
       ? { titulo: 'Permitir el acceso', mensaje: `${u.nombre} va a poder volver a entrar al panel como ${u.usuario}, con su misma contraseña.`, aceptar: 'Permitir el acceso' }
@@ -111,10 +98,7 @@ export default function Usuarios() {
   );
 }
 
-// Crear o modificar un usuario. "para" se usa al darle acceso desde Empleados o desde
-// la ficha del médico: la persona ya está elegida y se sugiere su nombre de usuario.
-//   para = { medico_id } o { empleado_id }, con { nombre, apellido, rol }
-// Los datos del formulario (los ids, como texto: así los manejan los select)
+// datos del formulario
 type DatosUsuario = {
   usuario: string; correo: string; clave: string; rol: Rol;
   medico_id: string; empleado_id: string; activo: boolean;
@@ -123,6 +107,7 @@ type DatosUsuario = {
 type ParaQuien = { nombre: string; apellido: string; rol: Rol; medico_id?: number; empleado_id?: number };
 type PropsFormulario = { usuario?: UsuarioDelPanel | null; para?: ParaQuien | null; alTerminar: () => void };
 
+// Formulario para crear o editar un usuario
 export function FormularioUsuario({ usuario = null, para = null, alTerminar }: PropsFormulario) {
   const medicos = useDatos<Medico[]>(para ? null : '/medicos');
   const empleados = useDatos<Empleado[]>(para ? null : '/empleados');
@@ -133,10 +118,11 @@ export function FormularioUsuario({ usuario = null, para = null, alTerminar }: P
     medico_id: String(usuario?.medico_id || para?.medico_id || ''), empleado_id: String(usuario?.empleado_id || para?.empleado_id || ''),
     activo: usuario ? usuario.activo : true,
   });
-  // Mientras no lo escriban a mano, el nombre de usuario se sugiere según la persona elegida
+  // sugiere el usuario hasta que lo escriban a mano
   const [usuarioEscrito, setUsuarioEscrito] = useState(Boolean(usuario));
   const [error, setError] = useState('');
 
+  // Actualiza un campo
   function cambiar(campo: keyof DatosUsuario) {
     return (e: CambioDeCampo) => {
       const valor = (e.target as HTMLInputElement).type === 'checkbox' ? e.target.checked : e.target.value;
@@ -151,10 +137,11 @@ export function FormularioUsuario({ usuario = null, para = null, alTerminar }: P
     };
   }
 
+  // Guarda el usuario
   async function guardar(e: FormEvent) {
     e.preventDefault();
     setError('');
-    // Un administrador siempre puede entrar (el servidor no deja bloquearlo)
+    // a un admin no se lo bloquea
     const cuerpo = { ...datos, activo: datos.rol === 'admin' ? true : datos.activo, correo: datos.correo || null, medico_id: datos.medico_id || null, empleado_id: datos.rol === 'medico' ? null : datos.empleado_id || null };
     try {
       if (usuario) await api.put(`/usuarios/${usuario.id}`, cuerpo);

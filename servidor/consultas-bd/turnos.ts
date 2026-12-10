@@ -1,19 +1,16 @@
-/* =====================================================================
-   CONSULTAS A LA BASE: TURNOS
-   ===================================================================== */
+// Consultas de turnos
 import { consultar, consultarUno, insertar } from '../conexion-bd.ts';
 import type { ConexionTransaccion } from '../conexion-bd.ts';
 import type { EstadoTurno, Turno } from '../tipos.ts';
 
 export type FiltrosTurnos = { fecha?: string | null; medicoId?: number | null; pacienteId?: number | null };
 
-// Lista de turnos con los datos del paciente y del médico.
-// Filtros opcionales: fecha, medicoId, pacienteId.
+// Lista de turnos con paciente y médico (se puede filtrar)
 export const listar = ({ fecha = null, medicoId = null, pacienteId = null }: FiltrosTurnos) =>
   consultar(
     `SELECT t.id, t.fecha, t.hora, t.estado, t.origen, t.medico_id, t.paciente_id, t.especialidad_id,
             t.llego_en, t.llamado_en, t.terminado_en, m.duracion_turno_min AS duracion, t.manejado_por,
-            -- ¿Ese día el consultorio lo maneja recepción? (cambio del día, o lo habitual del médico)
+            -- si ese día lo maneja recepción
             COALESCE((SELECT d.maneja_recepcion FROM manejo_del_dia d WHERE d.medico_id = t.medico_id AND d.fecha = t.fecha),
                      m.maneja_recepcion) AS maneja_recepcion,
             p.dni, p.nombre AS paciente_nombre, p.apellido AS paciente_apellido, p.telefono AS paciente_telefono,
@@ -21,7 +18,7 @@ export const listar = ({ fecha = null, medicoId = null, pacienteId = null }: Fil
             m.titulo || ' ' || m.nombre || ' ' || m.apellido AS medico,
             e.nombre AS especialidad,
             (SELECT c.id FROM consultas c WHERE c.turno_id = t.id) AS consulta_id,
-            -- Días en que ya no se atiende (se cargó el feriado o la ausencia después de dar el turno)
+            -- cayó en feriado o ausencia cargada después
             (SELECT f.nombre FROM feriados f WHERE f.fecha = t.fecha) AS feriado,
             EXISTS (SELECT 1 FROM ausencias_medico a
                     WHERE a.medico_id = t.medico_id AND t.fecha BETWEEN a.fecha_desde AND a.fecha_hasta) AS medico_ausente
@@ -38,9 +35,10 @@ export const listar = ({ fecha = null, medicoId = null, pacienteId = null }: Fil
     [fecha, medicoId, pacienteId],
   );
 
+// Busca un turno por id
 export const obtener = (id: number) => consultarUno<Turno>('SELECT * FROM turnos WHERE id = $1', [id]);
 
-// Horas ya tomadas de un médico en una fecha (los cancelados liberan el cupo)
+// Horas ocupadas del médico ese día
 export async function horasOcupadas(medicoId: number, fecha: string): Promise<string[]> {
   const filas = await consultar<{ hora: string }>(
     `SELECT hora FROM turnos WHERE medico_id = $1 AND fecha = $2 AND estado <> 'cancelado'`,
@@ -49,7 +47,7 @@ export async function horasOcupadas(medicoId: number, fecha: string): Promise<st
   return filas.map((fila) => fila.hora);
 }
 
-// Horas tomadas de un médico entre dos fechas: [{ fecha, hora }] (para buscar días con cupo)
+// Horas ocupadas entre dos fechas
 export const horasOcupadasEntre = (medicoId: number, desde: string, hasta: string) =>
   consultar<{ fecha: string; hora: string }>(
     `SELECT fecha, hora FROM turnos
@@ -57,13 +55,12 @@ export const horasOcupadasEntre = (medicoId: number, desde: string, hasta: strin
     [medicoId, desde, hasta],
   );
 
-// Si dos personas reservan el mismo cupo a la vez, la base rechaza la segunda
-// (índice "turnos_cupo_unico") con el código de error 23505.
 export type TurnoNuevo = {
   pacienteId: number; medicoId: number; especialidadId: number | null;
   fecha: string; hora: string; origen: 'web' | 'panel'; usuarioId: number | null;
 };
 
+// Guarda un turno nuevo (si el cupo se tomó recién, la base lo rechaza)
 export const crear = ({ pacienteId, medicoId, especialidadId, fecha, hora, origen, usuarioId }: TurnoNuevo) =>
   insertar(
     `INSERT INTO turnos (paciente_id, medico_id, especialidad_id, fecha, hora, origen, creado_por)
@@ -71,8 +68,7 @@ export const crear = ({ pacienteId, medicoId, especialidadId, fecha, hora, orige
     [pacienteId, medicoId, especialidadId, fecha, hora, origen, usuarioId],
   );
 
-// ¿El paciente ya tiene un turno (no anulado) con ese médico ese día? Devuelve su hora o null.
-// "excluirId": al reprogramar, el turno que se está moviendo no cuenta.
+// Hora del turno que el paciente ya tiene con ese médico ese día, o null
 export async function horaDelPacienteEseDia(
   pacienteId: number, medicoId: number, fecha: string, excluirId: number | null = null,
 ): Promise<string | null> {
@@ -85,10 +81,7 @@ export async function horaDelPacienteEseDia(
   return fila?.hora ?? null;
 }
 
-// ¿El paciente ya tiene, ese día, un turno (con CUALQUIER médico) que se superpone con
-// el horario pedido? Cada turno ocupa la duración del turno de su médico, así que dos
-// turnos seguidos (cardiología 17:00 y otorrino 17:30) sí se permiten.
-// "excluirId": al reprogramar, el turno que se está moviendo no cuenta.
+// Turno del paciente que se pisa con ese horario (con cualquier médico)
 export async function turnoQueSeSuperpone(
   pacienteId: number, fecha: string, hora: string, duracionMin: number, excluirId: number | null = null,
 ): Promise<{ hora: string; medico: string } | null> {
@@ -104,18 +97,18 @@ export async function turnoQueSeSuperpone(
   );
 }
 
-// ¿Hay otro turno vigente (no anulado) en ese horario del médico?
+// Si otro turno ya ocupa ese horario
 export const cupoOcupadoPorOtro = async (medicoId: number, fecha: string, hora: string, excluirId: number) =>
   Boolean(await consultarUno(
     `SELECT 1 FROM turnos WHERE medico_id = $1 AND fecha = $2 AND hora = $3 AND estado <> 'cancelado' AND id <> $4`,
     [medicoId, fecha, hora, excluirId],
   ));
 
-// ¿Ese turno ya tiene una consulta registrada?
+// Si el turno ya tiene consulta
 export const tieneConsulta = async (turnoId: number) =>
   Boolean(await consultarUno('SELECT 1 FROM consultas WHERE turno_id = $1', [turnoId]));
 
-// Turnos todavía por atender de un médico entre dos fechas (para avisar al cargar una ausencia)
+// Turnos sin atender del médico entre dos fechas
 export const porAtenderEntre = (medicoId: number, desde: string, hasta: string) =>
   consultar(
     `SELECT t.id, to_char(t.fecha, 'YYYY-MM-DD') AS fecha, to_char(t.hora, 'HH24:MI') AS hora,
@@ -126,7 +119,7 @@ export const porAtenderEntre = (medicoId: number, desde: string, hasta: string) 
     [medicoId, desde, hasta],
   );
 
-// Todos los turnos por atender de una fecha, de cualquier médico (para avisar al cargar un feriado)
+// Turnos sin atender de un día (para avisar si es feriado)
 export const porAtenderEnFecha = (fecha: string) =>
   consultar(
     `SELECT t.id, to_char(t.fecha, 'YYYY-MM-DD') AS fecha, to_char(t.hora, 'HH24:MI') AS hora,
@@ -138,9 +131,7 @@ export const porAtenderEnFecha = (fecha: string) =>
     [fecha],
   );
 
-// Mueve un turno a otro día, horario o médico. Vuelve a "pendiente"
-// (si había quedado como "no vino", el paciente tiene un turno nuevo).
-// Si otro tomó ese cupo en el mismo instante, la base lo rechaza (turnos_cupo_unico).
+// Mueve el turno a otro día, hora o médico y lo vuelve a pendiente
 export const reprogramar = (
   id: number, { fecha, hora, medicoId, especialidadId }: { fecha: string; hora: string; medicoId: number; especialidadId: number | null },
 ) =>
@@ -151,7 +142,7 @@ export const reprogramar = (
     [id, fecha, hora, medicoId, especialidadId],
   );
 
-// El paciente que el médico tiene en el consultorio ahora (si hay uno), sin contar "excluirId"
+// Paciente que el médico tiene adentro ahora
 export const enConsultaCon = (medicoId: number, excluirId: number) =>
   consultarUno<{ id: number; hora: string; paciente_nombre: string; paciente_apellido: string }>(
     `SELECT t.id, t.hora, p.nombre AS paciente_nombre, p.apellido AS paciente_apellido
@@ -161,10 +152,8 @@ export const enConsultaCon = (medicoId: number, excluirId: number) =>
     [medicoId, excluirId],
   );
 
-// Cambia el estado y anota la hora REAL de cada paso (migración 005):
-//   en_espera -> llego_en · atendiendo -> llamado_en · atendido -> terminado_en
-// Si se deshace un paso (por ejemplo "Deshacer llegada"), se borran las horas de los pasos siguientes.
-// manejadoPor: quién lo hace pasar / termina ('medico' desde su panel o 'recepcion')
+// Cambia el estado y guarda la hora real de cada paso
+// (si se deshace un paso, se borran las horas de los siguientes)
 export const cambiarEstado = (bd: ConexionTransaccion, id: number, estado: EstadoTurno, manejadoPor: 'medico' | 'recepcion' | null = null) =>
   bd.consultar(
     `UPDATE turnos SET
@@ -181,8 +170,7 @@ export const cambiarEstado = (bd: ConexionTransaccion, id: number, estado: Estad
     [id, estado, manejadoPor],
   );
 
-// Cuántos turnos hay cada día entre dos fechas (para la tira de días de recepción).
-// a_reprogramar: los que quedaron en un feriado o en una ausencia del médico.
+// Cantidad de turnos por día (para la tira de días)
 export const contarPorDia = (desde: string, hasta: string, medicoId: number | null = null) =>
   consultar<{ fecha: string; turnos: number; en_espera: number; a_reprogramar: number }>(
     `SELECT t.fecha,
@@ -200,8 +188,7 @@ export const contarPorDia = (desde: string, hasta: string, medicoId: number | nu
     [desde, hasta, medicoId],
   );
 
-// Cuánto duran de verdad las consultas de un médico (desde que lo llama hasta que termina).
-// Se descartan los casos raros (menos de 1 minuto o más de 4 horas: se olvidaron de terminar).
+// Duración real de las consultas del médico (descarta casos raros)
 export const duracionReal = (medicoId: number, desde: string) =>
   consultarUno<{ promedio_min: number | null; consultas: number }>(
     `SELECT ROUND(AVG(EXTRACT(EPOCH FROM (terminado_en - llamado_en)) / 60))::INT AS promedio_min,
@@ -213,7 +200,7 @@ export const duracionReal = (medicoId: number, desde: string) =>
     [medicoId, desde],
   );
 
-// Cantidad de turnos de un día por estado: { pendiente: 4, atendido: 2, ... }
+// Turnos del día contados por estado
 export async function resumenDelDia(fecha: string, medicoId: number | null = null): Promise<Record<string, number>> {
   const filas = await consultar<{ estado: EstadoTurno; cantidad: number }>(
     `SELECT estado, COUNT(*)::INT AS cantidad FROM turnos

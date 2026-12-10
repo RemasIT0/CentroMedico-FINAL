@@ -1,9 +1,4 @@
-/* =====================================================================
-   CONSULTAS A LA BASE: HISTORIAL CLÍNICO (consultas y antecedentes)
-   ---------------------------------------------------------------------
-   DATOS SENSIBLES: solo los ven el admin y los médicos (la regla de
-   quién puede verlos está en rutas/pacientes.ts y rutas/turnos.ts).
-   ===================================================================== */
+// Historial clínico: consultas y antecedentes (solo admin y médicos)
 import { consultar, consultarUno, insertar } from '../conexion-bd.ts';
 import type { ConexionTransaccion } from '../conexion-bd.ts';
 
@@ -12,8 +7,7 @@ export type DatosConsulta = {
   motivo: string | null; diagnostico: string | null; indicaciones: string | null; notas: string | null;
 };
 
-// Las NOTAS PRIVADAS solo vuelven si quien mira es el médico que las escribió
-// (otros médicos y la administración reciben null). "medicoQueMira" es null para el admin.
+// Consultas del paciente (las notas privadas solo las ve el médico que las escribió)
 export const listarConsultas = (pacienteId: number, medicoQueMira: number | null) =>
   consultar(
     `SELECT c.id, c.fecha, c.motivo, c.diagnostico, c.indicaciones, c.medico_id,
@@ -26,7 +20,7 @@ export const listarConsultas = (pacienteId: number, medicoQueMira: number | null
     [pacienteId, medicoQueMira],
   );
 
-// Se usa dentro de una transacción (junto con marcar el turno como atendido)
+// Guarda la consulta (va dentro de una transacción)
 export const crearConsulta = (
   bd: ConexionTransaccion,
   { turnoId, pacienteId, medicoId, motivo, diagnostico, indicaciones, notas }: DatosConsulta,
@@ -38,12 +32,14 @@ export const crearConsulta = (
     [turnoId, pacienteId, medicoId, motivo, diagnostico, indicaciones, notas],
   );
 
+// Antecedentes del paciente
 export const listarAntecedentes = (pacienteId: number) =>
   consultar(
     'SELECT id, tipo, descripcion, creado_en FROM antecedentes WHERE paciente_id = $1 ORDER BY tipo, creado_en',
     [pacienteId],
   );
 
+// Agrega un antecedente
 export const crearAntecedente = (
   { pacienteId, tipo, descripcion, usuarioId }: { pacienteId: number; tipo: string; descripcion: string; usuarioId: number },
 ) =>
@@ -52,7 +48,9 @@ export const crearAntecedente = (
     [pacienteId, tipo, descripcion, usuarioId],
   );
 
+// Busca un antecedente
 export const obtenerAntecedente = (id: number) =>
   consultarUno<{ id: number; paciente_id: number }>('SELECT id, paciente_id FROM antecedentes WHERE id = $1', [id]);
 
+// Borra un antecedente
 export const eliminarAntecedente = (id: number) => consultar('DELETE FROM antecedentes WHERE id = $1', [id]);

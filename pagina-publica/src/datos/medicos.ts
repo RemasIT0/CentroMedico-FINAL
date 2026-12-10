@@ -1,35 +1,18 @@
-/* =====================================================================
-   MÉDICOS Y ESPECIALIDADES
-   ---------------------------------------------------------------------
-   Los médicos del asistente de turnos, sus especialidades y sus horarios
-   ahora vienen de la BASE DE DATOS: se cargan y modifican desde el panel
-   de administración (sección Médicos). Ya no se escriben a mano acá.
-
-   cargarMedicos() los pide al servidor una vez, al abrir la página de
-   turnos (ver src/turnos.tsx), y los deja en estas dos variables para que
-   el resto de la página los use igual que antes:
-
-     ESPECIALIDADES            ['Cardiología', 'Dermatología', ...]
-     MEDICOS_POR_ESPECIALIDAD  { 'Cardiología': [ { id, nombre, inicial, foto,
-                                  horario, nota, horas, duracionMin } ] }
-
-   Más abajo queda STAFF: las tarjetas de la página de inicio (texto fijo).
-   ===================================================================== */
+// Médicos y especialidades. Vienen de la base (se cargan en el panel), ya no se escriben acá.
 import { api } from '../api/turnos';
 import type { MedicoWeb } from '../api/turnos';
 
 export const ESPECIALIDADES: string[] = [];
 export const MEDICOS_POR_ESPECIALIDAD: Record<string, MedicoWeb[]> = {};
 
+// Trae los médicos del servidor al abrir la página de turnos
 export async function cargarMedicos() {
   const { especialidades, medicosPorEspecialidad } = await api.obtenerMedicos();
   ESPECIALIDADES.splice(0, ESPECIALIDADES.length, ...especialidades);
   Object.assign(MEDICOS_POR_ESPECIALIDAD, medicosPorEspecialidad);
 }
 
-/* Tarjetas del "Staff médico" de la página de inicio.
-   "id" es el del asistente de turnos (null = todavía sin turnos online).
-   "horarios": lista de [días, horas]. */
+// Tarjetas del staff en el inicio (id null = sin turnos online)
 export type MedicoDelStaff = {
   id: string | null;
   nombre: string;
@@ -74,7 +57,7 @@ export const STAFF: MedicoDelStaff[] = [
     horarios: [['Martes y Viernes', '16:00 a 20:30 hs']], cobertura: 'Todas las obras sociales' },
   { id: 'fernandez', nombre: 'Lic. Fernández, Paulina', especialidad: 'Nutricionista', foto: 'img/fernandez.jpeg',
     horarios: [['Lunes', '16:00 a 20:30 hs']] },
-  // Todavía sin foto ni horarios: al cargarlos, agregar su "id" y su foto
+  // falta foto y horarios
   { id: null, nombre: 'Dra. Gil, Beatriz', especialidad: 'Neumonología', foto: null,
     horarios: [['Consultar horarios']], cobertura: 'Todas las obras sociales' },
   { id: null, nombre: 'Dra. Pedraza, Mariela', especialidad: 'Psiquiatría', foto: null,

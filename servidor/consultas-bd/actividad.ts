@@ -1,10 +1,7 @@
-/* =====================================================================
-   CONSULTAS A LA BASE: REGISTRO DE ACTIVIDAD
-   Deja constancia de quién creó, modificó o eliminó cada cosa.
-   ===================================================================== */
+// Registro de actividad: quién hizo qué
 import { consultar } from '../conexion-bd.ts';
 
-// usuarioId = null cuando la acción viene de la página pública (turno web)
+// Anota una acción (usuarioId null = vino de la web)
 export async function registrar(
   usuarioId: number | null, accion: string, tabla: string, registroId: number | null = null, detalle: string | null = null,
 ): Promise<void> {
@@ -14,14 +11,12 @@ export async function registrar(
       [usuarioId, accion, tabla, registroId, detalle],
     );
   } catch (error) {
-    // Si falla el registro no se frena la operación principal, pero queda en la consola
+    // si esto falla no frenamos lo demás
     console.error('No se pudo guardar el registro de actividad:', (error as Error).message);
   }
 }
 
-// Historial de UN usuario, lo más nuevo primero. "sobre" dice a quién se refiere
-// cada acción (el paciente del turno, el médico de los horarios, etc.); queda
-// vacío si ese registro ya se borró.
+// Lo que hizo un usuario, lo más nuevo primero
 export const listarDeUsuario = (usuarioId: number, limite = 300) =>
   consultar(
     `SELECT r.id, r.fecha, r.accion, r.tabla, r.registro_id, r.detalle,
@@ -45,6 +40,7 @@ export const listarDeUsuario = (usuarioId: number, limite = 300) =>
     [usuarioId, limite],
   );
 
+// Últimos movimientos de todos
 export const listarRecientes = () =>
   consultar(
     `SELECT r.id, r.fecha, r.accion, r.tabla, r.registro_id, r.detalle, u.usuario AS usuario

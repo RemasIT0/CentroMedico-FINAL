@@ -1,14 +1,5 @@
-/* =====================================================================
-   PANTALLAS DEL PANEL Y QUIÉN PUEDE ENTRAR A CADA UNA
-   ---------------------------------------------------------------------
-   Sin sesión: solo la pantalla de ingreso.
-   Al entrar, cada rol va a su pantalla principal:
-     médico      -> Mi agenda
-     secretaría  -> Turnos del día
-     admin       -> Turnos del día (o Mi agenda si también atiende)
-   Recepción (admin y secretaría) recibe en cualquier pantalla el aviso de
-   que un médico terminó con un paciente (AvisosDelConsultorio).
-   ===================================================================== */
+// Pantallas del panel y quién entra a cada una.
+// Cada rol cae en su pantalla principal (médico: Mi agenda, el resto: Turnos)
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { NotificacionesDelPanel } from './componentes/Notificaciones';
@@ -31,6 +22,7 @@ import Usuarios from './paginas/Usuarios';
 import PerfilUsuario from './paginas/PerfilUsuario';
 import MiCuenta from './paginas/MiCuenta';
 
+// Rutas de pantallas según el rol
 function Pantallas() {
   const { usuario, cargando } = useSesion();
   if (cargando) return <Cargando texto="Abriendo el panel…" />;
@@ -64,6 +56,7 @@ function Pantallas() {
   );
 }
 
+// Raíz del panel
 export default function Aplicacion() {
   return (
     <BrowserRouter basename="/administracion">

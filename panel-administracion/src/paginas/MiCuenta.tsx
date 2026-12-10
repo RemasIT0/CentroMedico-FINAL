@@ -1,4 +1,4 @@
-/* MI CUENTA: cambiar la propia contraseña y, si es médico, sus indicaciones para pacientes. */
+// Mi cuenta: cambiar la contraseña (y las indicaciones si es médico)
 import { useState } from 'react';
 import { api, mensajeDe } from '../servicios/api';
 import { useUsuario, tieneAgenda } from '../sesion/ContextoSesion';
@@ -10,6 +10,7 @@ import { avisarListo } from '../componentes/Notificaciones';
 import type { FormEvent } from 'react';
 import type { CambioDeCampo, FichaMedico } from '../tipos';
 
+// Pantalla de mi cuenta
 export default function MiCuenta() {
   const usuario = useUsuario();
   const [claves, setClaves] = useState({ claveActual: '', claveNueva: '', repetida: '' });
@@ -17,6 +18,7 @@ export default function MiCuenta() {
   const medico = useDatos<FichaMedico>(tieneAgenda(usuario) ? `/medicos/${usuario.medico_id}` : null);
   const cambiar = (campo: string) => (e: CambioDeCampo) => setClaves({ ...claves, [campo]: e.target.value });
 
+  // Cambia la contraseña
   async function guardar(e: FormEvent) {
     e.preventDefault();
     setError('');

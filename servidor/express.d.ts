@@ -1,5 +1,4 @@
-/* Le cuenta a TypeScript que, después de requiereSesion (seguridad/sesion.ts),
-   cada pedido trae el usuario con sesión abierta en req.usuario. */
+// para que TypeScript sepa que existe req.usuario
 import type { UsuarioSesion } from './tipos.ts';
 
 declare global {

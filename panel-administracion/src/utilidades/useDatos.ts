@@ -1,20 +1,13 @@
-/* Carga datos del servidor para una pantalla.
-
-     const { datos, error, cargando, recargar } = useDatos('/turnos?fecha=2026-12-10');
-
-   - Si la ruta es null, no pide nada (útil cuando falta elegir algo).
-   - cadaSegundos: vuelve a pedir solo cada tantos segundos, para que la
-     recepción y el consultorio vean los cambios del otro sin recargar. */
+// Hook para traer datos del servidor: const { datos, cargando, recargar } = useDatos('/turnos')
+// Con cadaSegundos vuelve a pedir solo (así recepción y consultorio se ven al día)
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, mensajeDe } from '../servicios/api';
 
 type Respuesta<T> = { ruta: string | null; datos: T | null; error: string };
 
-// <T> es la forma de los datos. Ej: useDatos<Turno[]>('/turnos')
+// Trae datos de una ruta y avisa si está cargando o hubo error
 export function useDatos<T = any>(ruta: string | null, { cadaSegundos = 0 } = {}) {
-  // "respuesta" recuerda para qué ruta son los datos: si la pantalla cambia de
-  // ruta (otro médico, otro día), mientras llega lo nuevo se informa "cargando"
-  // en vez de mostrar los datos de la ruta anterior (o ninguno).
+  // se guarda la ruta para no mostrar datos viejos al cambiar de día o médico
   const [respuesta, setRespuesta] = useState<Respuesta<T>>({ ruta: null, datos: null, error: '' });
   const rutaActual = useRef(ruta);
   rutaActual.current = ruta;

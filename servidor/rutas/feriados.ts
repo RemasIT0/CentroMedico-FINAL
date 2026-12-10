@@ -1,14 +1,4 @@
-/* =====================================================================
-   RUTAS DE FERIADOS (panel). Empiezan con /api/feriados
-   ---------------------------------------------------------------------
-   GET    /?desde=&hasta=   feriados entre dos fechas (por defecto: este año y el que viene)
-   POST   /                 carga un feriado o cierre del centro     (admin)
-   DELETE /:id              lo quita: ese día vuelve a tener cupos   (admin)
-
-   En un feriado no se ofrecen cupos (servidor/logica/cupos.ts). Si al
-   cargarlo ya había turnos dados ese día, se devuelven en
-   "turnos_afectados" para avisarles a los pacientes y reprogramarlos.
-   ===================================================================== */
+// Rutas de feriados (/api/feriados). En un feriado no hay cupos.
 import { Router } from 'express';
 import * as feriadosBD from '../consultas-bd/feriados.ts';
 import * as turnosBD from '../consultas-bd/turnos.ts';
@@ -19,6 +9,7 @@ import { fechaDeHoy } from '../utilidades/fechas.ts';
 
 const rutas = Router();
 
+// Feriados entre dos fechas
 rutas.get('/', async (req, res) => {
   const filtros = leerCampos(req.query, { desde: { tipo: 'fecha' }, hasta: { tipo: 'fecha' } });
   const anio = Number(fechaDeHoy().slice(0, 4));
@@ -28,6 +19,7 @@ rutas.get('/', async (req, res) => {
   res.json(await feriadosBD.listar(desde, hasta));
 });
 
+// Cargar feriado (devuelve los turnos que caen ese día)
 rutas.post('/', permitir('admin'), async (req, res) => {
   const datos = leerCampos(req.body, {
     fecha: { tipo: 'fecha', obligatorio: true },
@@ -38,6 +30,7 @@ rutas.post('/', permitir('admin'), async (req, res) => {
   res.status(201).json({ ...feriado, turnos_afectados: await turnosBD.porAtenderEnFecha(feriado.fecha) });
 });
 
+// Quitar feriado
 rutas.delete('/:id', permitir('admin'), async (req, res) => {
   const feriado = await feriadosBD.obtener(leerId(req.params.id));
   if (!feriado) throw new ErrorDeDatos('Ese feriado no existe.', 404);

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ElementType, HTMLAttributes, RefObject } from 'react';
 
-// Devuelve [ref, visto]: "visto" pasa a true la primera vez que el elemento entra en pantalla
+// Avisa cuando el elemento aparece en pantalla
 export function useAlVerse<T extends HTMLElement = HTMLElement>(
   { threshold = 0.15, rootMargin = '0px 0px -50px 0px' } = {},
 ): [RefObject<T>, boolean] {
@@ -22,10 +22,9 @@ export function useAlVerse<T extends HTMLElement = HTMLElement>(
   return [ref, visto];
 }
 
-// Hace aparecer su contenido (de abajo hacia arriba) cuando entra en pantalla.
-// "retraso" en segundos, para que las tarjetas aparezcan una tras otra.
+// Hace aparecer el contenido cuando entra en pantalla
 type Props = HTMLAttributes<HTMLElement> & {
-  as?: ElementType; // etiqueta HTML que se usa: 'div' (por defecto), 'h2', 'p', 'a'...
+  as?: ElementType; // etiqueta, por defecto div
   retraso?: number;
   href?: string;
 };

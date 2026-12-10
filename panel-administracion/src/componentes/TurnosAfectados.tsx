@@ -1,10 +1,9 @@
-/* Aviso que aparece al cargar una ausencia o un feriado sobre un día que ya
-   tenía turnos dados: a quién hay que llamar para reprogramar.
-   Cada turno lleva a ese día en "Turnos", donde está el botón Reprogramar. */
+// Lista de turnos que quedaron en un día sin atención (para avisarles)
 import { Link } from 'react-router-dom';
 import { fechaCorta } from '../utilidades/formato';
 import type { TurnoAfectado } from '../tipos';
 
+// Ventana con los turnos afectados
 export default function TurnosAfectados({ turnos, alCerrar }: { turnos: TurnoAfectado[]; alCerrar: () => void }) {
   if (!turnos.length) return null;
   return (

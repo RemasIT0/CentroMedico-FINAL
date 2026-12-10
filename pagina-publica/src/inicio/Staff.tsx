@@ -3,8 +3,7 @@ import { STAFF } from '../datos/medicos';
 import type { MedicoDelStaff } from '../datos/medicos';
 import { TituloSeccion } from './comunes';
 
-// Staff médico: en computadora, tarjetas con foto grande (4 por fila);
-// en celulares, uno debajo del otro con la foto al costado.
+// Staff médico
 export default function Staff() {
   return (
     <section id="profesionales" className="bg-gradient-to-b from-[#f8f9fb] to-[#eef2f7] py-20">
@@ -22,6 +21,7 @@ export default function Staff() {
   );
 }
 
+// Tarjeta de cada médico
 function TarjetaMedico({ id, nombre, especialidad, foto, horarios, cobertura }: MedicoDelStaff) {
   const turnos = id ? `especialidadesturnos.html?medico=${id}` : 'especialidadesturnos.html';
   return (

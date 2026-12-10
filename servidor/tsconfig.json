@@ -1,8 +1,5 @@
 {
-  // TypeScript del servidor.
-  // Node 22 ejecuta los .ts directamente (les quita los tipos al cargarlos),
-  // así que NO hay paso de compilación: "tsc" solo REVISA los tipos
-  // (npm run revisar-tipos) y avisa los errores antes de ejecutar.
+  // Node corre los .ts directo, tsc solo revisa los tipos (npm run revisar-tipos)
   "compilerOptions": {
     "target": "es2023",
     "module": "nodenext",

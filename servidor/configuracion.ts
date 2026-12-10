@@ -1,53 +1,45 @@
-/* =====================================================================
-   CONFIGURACIÓN DEL SERVIDOR
-   ---------------------------------------------------------------------
-   Los datos sensibles (dirección de la base de datos, clave secreta de
-   las sesiones) NO se escriben en el código: se leen del archivo ".env"
-   de esta misma carpeta. Ese archivo no se comparte ni se sube a git.
-   Para crearlo, copiar ".env.ejemplo" como ".env" y completarlo.
-   ===================================================================== */
+// Configuración del servidor. Lo secreto se lee del .env (copiar .env.ejemplo)
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const carpetaServidor = path.dirname(fileURLToPath(import.meta.url));
 
-// Carga las variables del archivo .env (si existe; en un hosting se cargan desde su panel)
+// Lee el .env si está (en el hosting las variables vienen de su panel)
 try {
   process.loadEnvFile(path.join(carpetaServidor, '.env'));
 } catch {
-  /* sin archivo .env: se usan las variables del sistema */
+  // sin .env, se usan las del sistema
 }
 
 export const CONFIG = {
-  // Puerto donde escucha el servidor (http://localhost:3000)
-  puerto: Number(process.env.PUERTO || 3000),
+  // puerto del servidor
+  puerto: Number(process.env.PORT || process.env.PUERTO || 3000),
 
-  // Dirección de conexión de PostgreSQL (Supabase u otro). ÚNICO dato que
-  // cambia si se muda la base de datos a otro proveedor.
+  // conexión a PostgreSQL (Supabase u otro)
   urlBaseDeDatos: process.env.URL_BASE_DE_DATOS,
 
-  // Conexión cifrada con la base. Supabase la exige; "no" solo para una base local.
+  // SSL: Supabase lo pide, "no" solo para una base local
   baseDeDatosConSsl: process.env.BD_SSL !== 'no',
 
-  // Clave con la que se firman las sesiones. Larga y secreta.
+  // clave para firmar las sesiones
   secretoSesion: process.env.SECRETO_SESION,
 
-  // Horas que dura una sesión antes de pedir de nuevo la contraseña
+  // horas que dura una sesión
   duracionSesionHoras: 10,
 
-  // Zona horaria del centro: define qué es "hoy" y qué turnos ya pasaron
+  // zona horaria del centro (define qué es "hoy")
   zonaHoraria: 'America/Argentina/Tucuman',
 
-  // Hasta cuántos días hacia adelante se pueden reservar turnos
+  // cuántos días para adelante se puede reservar
   diasMaximosParaReservar: 60,
 
   produccion: process.env.NODE_ENV === 'production',
 
-  // Carpeta raíz del proyecto (FINAL DDS)
+  // carpeta raíz del proyecto
   carpetaProyecto: path.join(carpetaServidor, '..'),
 };
 
-// Si falta un dato imprescindible, se avisa con un mensaje claro y se detiene
+// Corta el arranque si falta una variable obligatoria
 export function exigir(nombreVariable: string, valor: string | undefined): string {
   if (!valor) {
     console.error(`\n  Falta la variable ${nombreVariable} en servidor/.env`);

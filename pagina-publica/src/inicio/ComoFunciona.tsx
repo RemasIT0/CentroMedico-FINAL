@@ -3,10 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import Revelar from '../componentes/Revelar';
 import { TituloSeccion } from './comunes';
 
-/* "¿Cómo funciona?": demostración animada de los 5 pasos para sacar turno.
-   - Avanza sola cada DURACION_PASO ms, solo mientras la sección está en pantalla.
-   - Al tocar un paso se muestra esa escena.
-   - Si el sistema pide "reducir movimiento", no avanza sola. */
+// "¿Cómo funciona?": demo animada de los 5 pasos
 const DURACION_PASO = 4000;
 
 const PASOS = [
@@ -17,19 +14,21 @@ const PASOS = [
   { icono: 'bi-check2-circle', titulo: '5. Confirmá tu turno', texto: 'Y descargá el comprobante en PDF.' },
 ];
 
+// Sección con los pasos y el celular animado
 export default function ComoFunciona() {
   const [actual, setActual] = useState(0);
-  const [vuelta, setVuelta] = useState(0); // cambia para que la escena se repita desde el principio
+  const [vuelta, setVuelta] = useState(0); // para reiniciar la escena
   const [visible, setVisible] = useState(false);
   const demo = useRef<HTMLDivElement>(null);
   const avanzarSolo = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // Muestra un paso
   const mostrarPaso = (indice: number) => {
     setActual(indice);
     setVuelta((v) => v + 1);
   };
 
-  // Arranca cuando la sección aparece en pantalla y se detiene cuando sale
+  // anda solo mientras se ve la sección
   useEffect(() => {
     const observador = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.35 });
     if (demo.current) observador.observe(demo.current);
@@ -74,6 +73,7 @@ export default function ComoFunciona() {
 
 type PropsBoton = { icono: string; titulo: string; texto: string; activo: boolean; hecho: boolean; vuelta: number; onClick: () => void };
 
+// Botón de cada paso
 function BotonPaso({ icono, titulo, texto, activo, hecho, vuelta, onClick }: PropsBoton) {
   return (
     <button type="button" role="tab" aria-selected={activo} onClick={onClick}
@@ -87,32 +87,36 @@ function BotonPaso({ icono, titulo, texto, activo, hecho, vuelta, onClick }: Pro
         <strong className="text-[15.5px] text-tinta">{titulo}</strong>
         <small className={`text-[13.5px] text-gris ${activo ? '' : 'max-md:hidden'}`}>{texto}</small>
       </span>
-      {/* Barra que se llena mientras dura el paso */}
+      {/* barra de progreso */}
       {activo && <span key={vuelta} className="absolute bottom-0 left-0 h-[3px] w-0 bg-gradient-to-r from-[#003a8f] to-[#43adff] animate-[barra_4s_linear_forwards]" />}
     </button>
   );
 }
 
-/* ---------- Celular dibujado (solo ilustrativo) ---------- */
-// Piezas animadas de las escenas. "d" es el segundo en que ocurre la acción.
+// --- Celular dibujado ---
 const Toque = () => (
   <span className="pointer-events-none absolute top-1/2 left-1/2 -mt-[17px] -ml-[17px] size-[34px] rounded-full border-2 border-white/90 bg-azul/35 opacity-0 animate-[toque_0.7s_ease_calc(var(--d)_-_0.35s)_forwards]" />
 );
-// d: segundo en que ocurre; children: lo que se muestra
+// d = segundo en que aparece
 type PiezaAnimada = { d: number; className?: string; children?: ReactNode };
+// Lo que se "toca" en la escena
 const Objetivo = ({ d, boton = false, className = '', children }: PiezaAnimada & { boton?: boolean }) => (
   <div style={{ '--d': `${d}s` } as CSSProperties} className={`relative ${boton ? 'animate-[presion_0.35s_ease_var(--d)_forwards]' : 'animate-[seleccion_0.35s_ease_var(--d)_forwards]'} ${className}`}>
     {children}<Toque />
   </div>
 );
+// Algo que aparece en un segundo dado
 const Aparece = ({ d, className = '', children }: PiezaAnimada) => (
   <div style={{ '--d': `${d}s` } as CSSProperties} className={`translate-y-2 opacity-0 animate-[mostrar_0.4s_ease_var(--d)_forwards] ${className}`}>{children}</div>
 );
 
 const caja = 'rounded-[9px] border-[1.5px] border-[#e3eaf3] bg-white text-tinta';
 const boton = 'rounded-[10px] p-[11px] text-center text-sm font-semibold text-white';
+// Título de la pantallita
 const Titulo = ({ children }: { children: ReactNode }) => <p className="m-0 text-center text-base font-bold text-azul">{children}</p>;
+// Subtítulo
 const Sub = ({ children }: { children: ReactNode }) => <p className="-mt-1.5 mb-0.5 text-center text-xs text-gris">{children}</p>;
+// Tarjeta de médico de la demo
 const Medico = ({ titulo, texto }: { titulo: string; texto: string }) => (
   <>
     <img src="img/palacio2.jpeg" alt="" className="size-[46px] rounded-full object-cover object-top" />
@@ -171,6 +175,7 @@ const ESCENAS = [
   </>,
 ];
 
+// El celular con la escena del paso actual
 function Celular({ actual, vuelta }: { actual: number; vuelta: number }) {
   return (
     <div aria-hidden="true" className="flex justify-center max-md:-order-1">

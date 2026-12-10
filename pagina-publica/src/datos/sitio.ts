@@ -1,24 +1,20 @@
-/* =====================================================================
-   CONTENIDO DEL SITIO: datos del centro y textos de las secciones.
-   Para cambiar un texto de la página de inicio, se cambia acá.
-   ===================================================================== */
+// Datos del centro y textos de la página de inicio
 
 export const CENTRO = {
   nombre: 'Centro Médico Palacio',
   email: 'admin@centromedicopalacio.com',
   direccion: '24 de Septiembre 2070',
   ciudad: 'Concepción (CP 4146), Tucumán',
-  // Teléfono del paso 1 de turnos y del cartel del mapa
+  // teléfono
   telefono: '+54 (3865) 425356',
   telefonoLink: '+543865425356',
-  // TELÉFONO y WHATSAPP del pie: a confirmar por el centro
+  // teléfono y whatsapp del pie: falta confirmar
   horarios: ['Lunes, Miércoles, Viernes: 16:00 - 20:30', 'Martes y Jueves: 8:00 - 20:30', 'Sábados: Cerrado', 'Domingos: Cerrado'],
   redes: [
     { nombre: 'Facebook', icono: 'fab fa-facebook-f', url: 'https://www.facebook.com/share/17XspoK9Nt/' },
     { nombre: 'Instagram', icono: 'fab fa-instagram', url: 'https://www.instagram.com/centromedicopalacio?igsh=MW14YTgwczB3cjA1dA==' },
   ],
-  // Mapa: PROVISORIO, OpenStreetMap ubica la calle pero no el número 2070.
-  // Reemplazar por las coordenadas exactas del edificio (clic derecho en Google Maps).
+  // ubicación provisoria, falta poner las coordenadas exactas
   mapa: { coordenadas: [-27.3442858, -65.594514] as [number, number], zoom: 16, direccion: '24 de Septiembre 2070, Concepción, Tucumán' },
 };
 
@@ -34,7 +30,7 @@ export const CONTADORES = [
   { numero: 15, sufijo: ' años', texto: 'De experiencia' },
 ];
 
-// Colores de los íconos (fondo y color)
+// colores de los íconos
 export const COLORES: Record<string, string> = {
   azul: 'bg-[#e7f1ff] text-acento',
   rojo: 'bg-[#ffe7e7] text-[#e53935]',
@@ -46,7 +42,7 @@ export const COLORES: Record<string, string> = {
   gris: 'bg-[#f1f1f1] text-[#444]',
 };
 
-// "especialidad" es el valor del enlace: especialidadesturnos.html?especialidad=...
+// especialidades del inicio
 export const CONSULTAS = [
   { nombre: 'Otorrinolaringología', icono: 'bi bi-ear', color: 'azul', especialidad: 'otorrinolaringologia' },
   { nombre: 'Gastroenterología', icono: 'bi bi-capsule', color: 'verde', especialidad: 'gastroenterologia' },

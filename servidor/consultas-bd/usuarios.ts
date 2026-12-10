@@ -1,21 +1,17 @@
-/* =====================================================================
-   CONSULTAS A LA BASE: USUARIOS (quiénes entran al panel)
-   ===================================================================== */
+// Consultas de usuarios del panel
 import { consultar, consultarUno, enTransaccion } from '../conexion-bd.ts';
 import type { ConexionTransaccion } from '../conexion-bd.ts';
 import type { Rol, UsuarioSesion } from '../tipos.ts';
 
-// Ficha de médico o de empleado con la que se vincula un usuario
 type Vinculo = { medicoId: number | null; empleadoId: number | null };
 
-// Nombre para mostrar: el del médico o empleado vinculado, o el nombre de usuario
+// nombre para mostrar
 const NOMBRE_VISIBLE = `
   COALESCE(m.titulo || ' ' || m.nombre || ' ' || m.apellido,
            e.nombre || ' ' || e.apellido,
            u.usuario)`;
 
-// Para el inicio de sesión (incluye el hash de la contraseña: no se envía al navegador).
-// Se entra con el nombre de usuario o, si lo tiene cargado, con el correo.
+// Busca para el login, por usuario o correo (trae el hash, no mandarlo al navegador)
 export const buscarParaIngresar = (usuarioOCorreo: string) =>
   consultarUno<{ id: number; clave_hash: string; activo: boolean }>(
     `SELECT id, clave_hash, activo FROM usuarios
@@ -23,9 +19,10 @@ export const buscarParaIngresar = (usuarioOCorreo: string) =>
     [usuarioOCorreo],
   );
 
+// Hash de la contraseña de un usuario
 export const buscarClave = (id: number) => consultarUno<{ id: number; clave_hash: string }>('SELECT id, clave_hash FROM usuarios WHERE id = $1', [id]);
 
-// Datos del usuario con sesión abierta. "medico_id" indica si tiene agenda propia.
+// Datos del usuario logueado
 export const buscarParaSesion = (id: number) =>
   consultarUno<UsuarioSesion>(
     `SELECT u.id, u.usuario, u.correo, u.rol, u.activo, m.id AS medico_id, ${NOMBRE_VISIBLE} AS nombre
@@ -36,11 +33,12 @@ export const buscarParaSesion = (id: number) =>
     [id],
   );
 
+// Lista de usuarios
 export const listar = () =>
   consultar(
     `SELECT u.id, u.usuario, u.correo, u.rol, u.activo, u.creado_en,
             m.id AS medico_id, e.id AS empleado_id, ${NOMBRE_VISIBLE} AS nombre,
-            -- Última vez que entró al panel y última vez que hizo algo
+            -- último ingreso y última acción
             (SELECT max(r.fecha) FROM registro_actividad r WHERE r.usuario_id = u.id AND r.accion = 'ingresar') AS ultima_conexion,
             (SELECT max(r.fecha) FROM registro_actividad r WHERE r.usuario_id = u.id) AS ultima_actividad
      FROM usuarios u
@@ -49,7 +47,7 @@ export const listar = () =>
      ORDER BY u.activo DESC, ultima_actividad DESC NULLS LAST, nombre`,
   );
 
-// Crea el usuario y, si corresponde, lo vincula con su ficha de médico o de empleado
+// Crea el usuario y lo vincula con su médico o empleado
 export const crear = (
   { usuario: nombreUsuario, correo, claveHash, rol, medicoId, empleadoId }:
     { usuario: string; correo: string | null; claveHash: string; rol: Rol } & Vinculo,
@@ -63,6 +61,7 @@ export const crear = (
     return usuario;
   });
 
+// Modifica un usuario
 export const modificar = (
   id: number,
   { usuario, correo, rol, activo, medicoId, empleadoId }: { usuario: string; correo: string | null; rol: Rol; activo: boolean } & Vinculo,
@@ -77,12 +76,13 @@ export const modificar = (
     await vincular(bd, id, medicoId, empleadoId);
   });
 
+// Lo conecta con la ficha de médico o empleado
 async function vincular(bd: ConexionTransaccion, usuarioId: number, medicoId: number | null, empleadoId: number | null) {
   if (medicoId) await bd.consultar('UPDATE medicos SET usuario_id = $1 WHERE id = $2', [usuarioId, medicoId]);
   if (empleadoId) await bd.consultar('UPDATE empleados SET usuario_id = $1 WHERE id = $2', [usuarioId, empleadoId]);
 }
 
-// ¿Esa ficha de médico o de empleado ya tiene OTRO usuario? Devuelve su nombre de usuario o null.
+// Si esa ficha ya tiene otro usuario, devuelve cuál
 export async function usuarioDeLaFicha({ medicoId, empleadoId }: Vinculo, excepto: number | null = null): Promise<string | null> {
   const tabla = medicoId ? 'medicos' : 'empleados';
   const fila = await consultarUno<{ usuario: string }>(
@@ -93,11 +93,13 @@ export async function usuarioDeLaFicha({ medicoId, empleadoId }: Vinculo, except
   return fila?.usuario ?? null;
 }
 
+// Cambia la contraseña
 export const cambiarClave = (id: number, claveHash: string) =>
   consultar('UPDATE usuarios SET clave_hash = $2 WHERE id = $1', [id, claveHash]);
 
-// Bloquear o devolver el acceso al panel (la próxima vez que pida algo, requiereSesion lo deja afuera)
+// Bloquea o devuelve el acceso
 export const cambiarAcceso = (id: number, activo: boolean) =>
   consultar('UPDATE usuarios SET activo = $2 WHERE id = $1', [id, activo]);
 
+// Rol de un usuario
 export const rolDe = (id: number) => consultarUno<{ rol: Rol }>('SELECT rol FROM usuarios WHERE id = $1', [id]);

@@ -1,16 +1,4 @@
-/* =====================================================================
-   ASISTENTE DEL PANEL (chat de ayuda)
-   ---------------------------------------------------------------------
-   Un botón "Ayuda" abajo a la derecha abre una ventanita de chat.
-   No se escribe: se elige una de las preguntas predefinidas y el
-   asistente contesta. Las preguntas dependen del rol de quien entró
-   (están en utilidades/preguntasAsistente.ts).
-
-   - La conversación se guarda mientras la pestaña esté abierta
-     (sessionStorage), así no se pierde al cambiar de pantalla.
-   - "Limpiar" borra la conversación y vuelve al saludo.
-   - Escape cierra la ventana.
-   ===================================================================== */
+// Asistente de ayuda: botón "Ayuda" con preguntas armadas (preguntasAsistente.ts)
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUsuario } from '../sesion/ContextoSesion';
@@ -19,10 +7,10 @@ import { preguntasPara, sugeridasAlEmpezar } from '../utilidades/preguntasAsiste
 import type { Pregunta } from '../utilidades/preguntasAsistente';
 import { Icono } from './Basicos';
 
-// Cuánto "piensa" el asistente antes de contestar (un respiro, no una espera)
+// pausa antes de contestar
 const PAUSA_MS = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : 450;
 
-// Títulos de los grupos en "Ver todas las preguntas"
+// títulos de los grupos
 const GRUPOS: [Pregunta['para'], string][] = [
   ['agenda', 'Atención de pacientes'],
   ['recepcion', 'Recepción'],
@@ -31,11 +19,12 @@ const GRUPOS: [Pregunta['para'], string][] = [
   ['todos', 'Mi cuenta'],
 ];
 
-// Convierte **texto** en negrita (lo único que se permite en las respuestas)
+// Pasa **texto** a negrita
 function ConNegritas({ texto }: { texto: string }) {
   return texto.split(/\*\*(.+?)\*\*/g).map((parte, i) => (i % 2 ? <b key={i}>{parte}</b> : <Fragment key={i}>{parte}</Fragment>));
 }
 
+// Muestra una respuesta (párrafos, pasos y botón para ir)
 function Respuesta({ pregunta, alIr }: { pregunta: Pregunta; alIr: (ruta: string) => void }) {
   return (
     <>
@@ -51,12 +40,13 @@ function Respuesta({ pregunta, alIr }: { pregunta: Pregunta; alIr: (ruta: string
   );
 }
 
+// Ventana del asistente
 export default function Asistente() {
   const usuario = useUsuario();
   const navegar = useNavigate();
   const clave = `asistente-${usuario.id}`;
   const [abierto, setAbierto] = useState(false);
-  // ids de las preguntas que ya se hicieron, en orden
+  // preguntas ya hechas
   const [preguntados, setPreguntados] = useState<string[]>(() => {
     try { return JSON.parse(sessionStorage.getItem(clave) ?? '[]') || []; } catch { return []; }
   });
@@ -72,19 +62,19 @@ export default function Asistente() {
   const ultima = conversacion[conversacion.length - 1];
   const primerNombre = usuario.nombre.replace(/^(Dra?\.|Lic\.)\s+/i, '').split(/\s+/)[0];
 
-  // Qué ofrecer abajo: lo que sigue a la última respuesta, o las más usadas del rol
+  // qué ofrecer abajo
   const sugeridas = (ultima?.siguen || []).map((id) => porId[id]).filter((p) => p !== undefined);
   const ofrecer = sugeridas.length ? sugeridas : sugeridasAlEmpezar(usuario).filter((p) => p.id !== ultima?.id);
 
   useEffect(() => { sessionStorage.setItem(clave, JSON.stringify(preguntados)); }, [clave, preguntados]);
 
-  // Siempre a la vista el último mensaje
+  // baja hasta el último mensaje
   useEffect(() => {
     const el = lista.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [preguntados, escribiendo, abierto]);
 
-  // Escape cierra y devuelve el foco al botón "Ayuda"
+  // Esc cierra
   useEffect(() => {
     if (!abierto) return undefined;
     const alTeclear = (e: KeyboardEvent) => { if (e.key === 'Escape') { setAbierto(false); lanzador.current?.focus(); } };
@@ -93,6 +83,7 @@ export default function Asistente() {
     return () => document.removeEventListener('keydown', alTeclear);
   }, [abierto]);
 
+  // Agrega la pregunta y su respuesta
   function preguntar(id: string) {
     if (escribiendo) return;
     setVerTodas(false);
@@ -101,22 +92,24 @@ export default function Asistente() {
     setTimeout(() => setEscribiendo(false), PAUSA_MS);
   }
 
+  // Borra la conversación
   function limpiar() {
     setPreguntados([]);
     setVerTodas(false);
     setEscribiendo(false);
   }
 
+  // Lleva a la pantalla que dice la respuesta
   function ir(ruta: string) {
     navegar(ruta);
-    // En el celular la ventana tapa la pantalla: se cierra para ver adónde fuimos
+    // en el celu se cierra para ver la pantalla
     if (window.innerWidth < 700) setAbierto(false);
   }
 
   const grupos = GRUPOS
     .map(([para, titulo]): [string, Pregunta[]] => [titulo, mias.filter((p) => p.para === para)])
     .filter(([, preguntas]) => preguntas.length)
-    // "Recepción" puede venir de dos grupos (recepción y solo secretaría): se juntan
+    // recepción y secretaría van juntas
     .reduce((juntos, [titulo, preguntas]) => {
       const ya = juntos.find(([t]) => t === titulo);
       if (ya) ya[1] = [...ya[1], ...preguntas]; else juntos.push([titulo, preguntas]);

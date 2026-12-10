@@ -4,9 +4,9 @@ import type { MedicoWeb } from '../api/turnos';
 
 type ConHijos = { children?: ReactNode; className?: string };
 
-/* Piezas de pantalla que se repiten en los pasos del asistente */
+// Piezas que se repiten en los pasos
 
-// Ícono redondo y título de cada paso
+// Ícono y título del paso
 export const CabeceraPaso = ({ icono, titulo, activo, className = '', children }: ConHijos & { icono: string; titulo: string; activo: boolean }) => (
   <>
     <div className={`${className} mx-auto mb-2.5 flex size-[60px] shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-azul to-acento text-[26px] text-white shadow-[0_8px_20px_rgba(0,58,135,0.25)] ${activo ? 'animate-icono' : ''}`}>
@@ -17,16 +17,17 @@ export const CabeceraPaso = ({ icono, titulo, activo, className = '', children }
   </>
 );
 
+// Título
 export const Titulo = ({ className = '', children }: ConHijos) => (
   <h2 className={`mb-2 text-[calc(1.325rem+0.9vw)] xl:text-[2rem] font-medium leading-[1.2] ${className}`}>{children}</h2>
 );
 
-// Mensaje de error en rojo (con ícono)
+// Mensaje de error
 export const Error = ({ children }: ConHijos) => (
   <span aria-live="polite" className="block min-h-[18px] mb-2.5 text-center text-[13px] text-[#dc3545]">{children}</span>
 );
 
-// Botones de abajo: quedan fijos al pie del recuadro, así "Atrás" siempre se ve
+// Botonera fija abajo
 export const Botonera = ({ columnaEnCelular = false, children }: ConHijos & { columnaEnCelular?: boolean }) => (
   <div className={`sticky bottom-0 z-[5] mt-auto flex w-full shrink-0 justify-between gap-5 bg-[linear-gradient(to_bottom,rgba(255,255,255,0),#fff_18px)] pt-[15px] ${columnaEnCelular ? 'max-[481px]:flex-col' : ''}`}>
     {children}
@@ -35,13 +36,14 @@ export const Botonera = ({ columnaEnCelular = false, children }: ConHijos & { co
 
 const estiloBoton = 'flex h-[60px] flex-1 items-center justify-center gap-2 rounded-[14px] p-3.5 text-[15px] font-semibold transition max-[481px]:p-2.5 max-[481px]:text-sm';
 
+// Botón Atrás
 export const BotonAtras = ({ onClick, icono = 'bi-arrow-left', children = 'Atrás' }: ConHijos & { onClick: () => void; icono?: string }) => (
   <button type="button" onClick={onClick} className={`${estiloBoton} bg-[#f1f3f5] text-black hover:bg-borde hover:-translate-y-px`}>
     <i className={`bi ${icono}`} /> {children}
   </button>
 );
 
-// Botón de color (azul o verde)
+// Botón azul o verde
 export const BotonColor = ({ verde = false, className = '', children, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { verde?: boolean }) => (
   <button type="button" {...props}
     className={`${estiloBoton} text-white hover:-translate-y-0.5 disabled:cursor-wait disabled:opacity-75 disabled:translate-y-0 disabled:shadow-none ${verde
@@ -51,7 +53,7 @@ export const BotonColor = ({ verde = false, className = '', children, ...props }
   </button>
 );
 
-// Foto del médico; si no tiene o no carga, un círculo con su inicial
+// Foto del médico o su inicial
 export function FotoMedico({ medico }: { medico: MedicoWeb }) {
   const [fallo, setFallo] = useState(false);
   if (medico.foto && !fallo) {
@@ -61,8 +63,7 @@ export function FotoMedico({ medico }: { medico: MedicoWeb }) {
   return <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-azul to-acento font-semibold text-white">{medico.inicial}</div>;
 }
 
-// Opción que se elige con clic o con el teclado (Enter / Espacio)
-// (la acción recibe el evento: sirve, por ejemplo, para sacudir el elemento tocado)
+// Opción que se elige con clic o teclado
 export const accesibleConTeclado = (accion: (e: SyntheticEvent<HTMLElement>) => void) => ({
   role: 'button',
   tabIndex: 0,
@@ -72,7 +73,7 @@ export const accesibleConTeclado = (accion: (e: SyntheticEvent<HTMLElement>) => 
   },
 });
 
-// Sacudida corta para marcar un error
+// Sacude el elemento para marcar error
 export function sacudir(elemento: HTMLElement | null) {
   if (!elemento) return;
   elemento.classList.remove('animate-sacudir');

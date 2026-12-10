@@ -1,19 +1,5 @@
--- =====================================================================
--- MIGRACIÓN 003: FERIADOS
--- ---------------------------------------------------------------------
--- Días en que el centro no atiende. En esas fechas no se ofrecen cupos
--- ni en la página web ni en recepción (ver servidor/logica/cupos.js).
---
--- Los carga el administrador desde el panel (sección "Feriados"), así
--- que también sirve para cierres propios del centro: feriados
--- provinciales, días no laborables, vacaciones de todo el centro.
---
--- Abajo se cargan los feriados nacionales de 2026 y 2027 (los mismos
--- que antes estaban escritos en la página web). Los "trasladables" de
--- 2027 se calcularon con la regla de la Ley 27.399; el Gobierno puede
--- moverlos por decreto, así que conviene revisarlos con el calendario
--- oficial: https://www.argentina.gob.ar/interior/feriados
--- =====================================================================
+-- 003: feriados. Esos días no hay cupos. Los carga el admin desde el panel.
+-- Abajo van los nacionales de 2026 y 2027 (revisar los trasladables en argentina.gob.ar)
 
 CREATE TABLE feriados (
   id      SERIAL PRIMARY KEY,

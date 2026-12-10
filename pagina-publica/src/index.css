@@ -1,9 +1,6 @@
 @import "tailwindcss";
 
-/* =====================================================================
-   TEMA: colores, tamaños de pantalla y animaciones del sitio.
-   Se usan como clases de Tailwind: bg-azul, text-acento, animate-entrada...
-   ===================================================================== */
+/* Tema del sitio: colores, tamaños y animaciones (se usan como clases de Tailwind) */
 @theme {
   /* Mismos cortes de pantalla que tenía Bootstrap */
   --breakpoint-sm: 576px;
@@ -73,9 +70,9 @@
   @keyframes mostrar { to { opacity: 1; transform: none; } }
 }
 
-/* ---------- Valores por defecto (los que daba Bootstrap) ---------- */
+/* valores por defecto */
 @layer base {
-  /* scroll-padding: los enlaces internos (#servicios...) dejan libre el alto del encabezado */
+  /* que los links internos no queden tapados por el encabezado */
   html { scroll-behavior: smooth; scroll-padding-top: 90px; }
   body { background: var(--color-fondo); color: #333; line-height: 1.5; }
   h1, h2, h3, h4, h5, h6 { margin-bottom: 0.5rem; font-weight: 500; line-height: 1.2; }
@@ -116,8 +113,7 @@
   }
 }
 
-/* ---------- Mapa (estos elementos los crea Leaflet, no React) ----------
- Van fuera de las capas de Tailwind para ganarle a los estilos de Leaflet. */
+/* Mapa (lo arma Leaflet, por eso va fuera de las capas de Tailwind) */
 .mapa-marcador { background: none; border: none; }
 .mapa-pin {
   width: 46px; height: 46px; display: flex; align-items: center; justify-content: center;
@@ -144,7 +140,7 @@
 .mapa-cartel .mapa-boton { margin-top: 6px; box-shadow: none; }
 .cartel-abierto .leaflet-top .mapa-boton { opacity: 0; pointer-events: none; }
 
-/* Respeta a quienes tienen desactivadas las animaciones en su sistema */
+/* sin animaciones si el sistema las tiene apagadas */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

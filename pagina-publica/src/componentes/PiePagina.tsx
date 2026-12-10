@@ -3,10 +3,11 @@ import Mapa from './Mapa';
 import Revelar from './Revelar';
 import type { ElementType, ReactNode } from 'react';
 
+// Título de cada columna
 const Titulo = ({ children }: { children: ReactNode }) => <h5 className="text-[17px] text-white mb-[15px]">{children}</h5>;
 const enlace = 'text-[#ccc] hover:text-acento transition-colors';
 
-// Pie de página de las dos páginas (en el inicio aparece con animación y texto un poco más grande)
+// Pie de página
 export default function PiePagina({ inicio = false }: { inicio?: boolean }) {
   const Contenedor: ElementType = inicio ? Revelar : 'footer';
   const extra = inicio ? { as: 'footer', id: 'contacto' } : {};
@@ -22,7 +23,7 @@ export default function PiePagina({ inicio = false }: { inicio?: boolean }) {
 
           <div className="col-span-2 md:col-span-1">
             <Titulo>Contacto</Titulo>
-            {/* TELÉFONO: a confirmar por el centro (completar cuando esté confirmado) */}
+            {/* teléfono: falta confirmar */}
             <p><i className="bi bi-envelope-fill" /> <a href={`mailto:${CENTRO.email}`} className={enlace}>{CENTRO.email}</a></p>
             <p>
               <i className="bi bi-geo-alt-fill" />{' '}
@@ -46,7 +47,7 @@ export default function PiePagina({ inicio = false }: { inicio?: boolean }) {
                   <i className={red.icono} />
                 </a>
               ))}
-              {/* WHATSAPP: a confirmar por el centro */}
+              {/* whatsapp: falta confirmar */}
             </div>
           </div>
         </div>

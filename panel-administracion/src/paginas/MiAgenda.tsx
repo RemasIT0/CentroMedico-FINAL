@@ -1,23 +1,4 @@
-/* =====================================================================
-   MI AGENDA (médico)
-   ---------------------------------------------------------------------
-   Izquierda: el paciente que se está atendiendo (o el que sigue, si no
-   hay nadie en consulta), con su último diagnóstico y alergias, y los
-   botones para llamar, registrar la consulta o marcar que no vino.
-   Derecha: la agenda del día, un renglón por cupo (los libres también).
-   Arriba: la tira de días con cuántos pacientes tiene cada día; si el
-   día está vacío, un botón lleva al próximo día con pacientes.
-
-   Se actualiza sola cada 20 segundos: cuando recepción marca que un
-   paciente llegó, el médico lo ve sin recargar.
-
-   Las consultas no siempre duran lo que dura el turno. Por eso, HOY:
-     - la tarjeta del paciente en consulta muestra hace cuánto está
-       adentro y avisa cuando se pasa del tiempo del turno;
-     - arriba se ve el atraso estimado para los que esperan;
-     - si terminó antes y el siguiente ya llegó, se avisa que puede
-       llamarlo aunque todavía no sea su hora.
-   ===================================================================== */
+// Mi agenda: la pantalla del médico (llamar, atender, registrar la consulta)
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, mensajeDe } from '../servicios/api';
@@ -32,13 +13,14 @@ import { ritmoDelMedico, useAhora, horaDe, yaEsLaHora, TOLERANCIA_MIN } from '..
 import type { Ritmo } from '../utilidades/ritmo';
 import type { CambioDeCampo, CuposDelDia, EstadoTurno, FichaPaciente, Turno } from '../tipos';
 
-// Cambia el estado de un turno; devuelve true si se pudo guardar
+// tipo de la función que cambia el estado
 type CambiarEstado = (turno: Turno, estado: EstadoTurno, opciones?: { recargar?: boolean }) => Promise<boolean>;
 
-// Orden de llegada al consultorio: primero los que ya están en la sala de espera
+// Ordena: primero los que ya están en la sala
 const ordenarPorLlamar = (a: Turno, b: Turno) =>
   (a.estado === 'en_espera' ? 0 : 1) - (b.estado === 'en_espera' ? 0 : 1) || a.hora.localeCompare(b.hora);
 
+// Pantalla del médico
 export default function MiAgenda() {
   const usuario = useUsuario();
   const [fecha, setFecha] = useState(hoy());
@@ -52,11 +34,10 @@ export default function MiAgenda() {
   const lista = turnos.datos || [];
   const actual = lista.find((t) => t.estado === 'atendiendo');
   const porLlamar = lista.filter((t) => t.estado === 'en_espera' || t.estado === 'pendiente').sort(ordenarPorLlamar);
-  const principal = actual || porLlamar[0];       // la tarjeta grande
+  const principal = actual || porLlamar[0];
   const despues = actual ? porLlamar[0] : porLlamar[1];
 
-  // Devuelve true si se pudo guardar. Con recargar:false la tarjeta muestra
-  // primero el sello y después pide pasar al siguiente paciente.
+  // Cambia el estado del turno (true si se guardó)
   const cambiarEstado: CambiarEstado = async (turno, estado, { recargar = true } = {}) => {
     setError('');
     try {
@@ -67,6 +48,7 @@ export default function MiAgenda() {
     } catch (e) { setError(mensajeDe(e)); return false; }
   };
 
+  // Cuántos hay en ese estado
   const cuenta = (estado: EstadoTurno) => lista.filter((t) => t.estado === estado).length;
   const activos = lista.filter((t) => t.estado !== 'cancelado').length;
   const ahora = useAhora();
@@ -137,28 +119,29 @@ export default function MiAgenda() {
   );
 }
 
-// Tarjeta grande: el paciente en consulta, o el próximo a llamar
+// Tarjeta grande del paciente actual o el próximo
 type PropsTarjeta = { turno: Turno; enConsulta: boolean; ritmo: Ritmo | null; recienSellado: boolean; alCambiar: CambiarEstado; alTerminar: () => void };
 
 function TarjetaPaciente({ turno, enConsulta, ritmo, recienSellado, alCambiar, alTerminar }: PropsTarjeta) {
   const ficha = useDatos<FichaPaciente>(`/pacientes/${turno.paciente_id}`);
   const [registrando, setRegistrando] = useState(false);
-  const [sellado, setSellado] = useState<EstadoTurno | null>(null);   // estado final ya guardado
+  const [sellado, setSellado] = useState<EstadoTurno | null>(null);
   const ultima = ficha.datos?.consultas?.[0];
+  // Antecedentes de un tipo
   const deTipo = (tipo: string) => (ficha.datos?.antecedentes || []).filter((a) => a.tipo === tipo).map((a) => a.descripcion);
   const alergias = deTipo('alergia');
   const medicacion = deTipo('medicacion');
   const enfermedades = deTipo('enfermedad');
   const anios = edad(ficha.datos?.fecha_nacimiento);
 
-  // El momento del sello: se estampa sobre esta tarjeta, se deja ver
-  // un instante y recién después pasa al siguiente paciente.
+  // Pone el sello y después pasa al siguiente
   async function sellarYSeguir(estado: EstadoTurno) {
     setRegistrando(false);
     setSellado(estado);
     await new Promise((listo) => setTimeout(listo, 900));
     alTerminar();
   }
+  // Termina la consulta (o marca que no vino)
   async function terminarCon(estado: EstadoTurno) {
     if (await alCambiar(turno, estado, { recargar: false })) sellarYSeguir(estado);
   }
@@ -203,8 +186,7 @@ function TarjetaPaciente({ turno, enConsulta, ritmo, recienSellado, alCambiar, a
   );
 }
 
-// Pacientes de HOY que se terminaron con "Terminar sin registrar": la consulta se
-// puede cargar hasta que termine el día (después ya no).
+// Los de hoy que quedaron sin registrar (se pueden cargar hasta la noche)
 function SinRegistrar({ turnos, alGuardar }: { turnos: Turno[]; alGuardar: () => void }) {
   const [cargando, setCargando] = useState<Turno | null>(null);
   const pendientes = turnos.filter((t) => t.estado === 'atendido' && !t.consulta_id);
@@ -226,12 +208,14 @@ function SinRegistrar({ turnos, alGuardar }: { turnos: Turno[]; alGuardar: () =>
   );
 }
 
+// Formulario de la consulta
 function FormularioConsulta({ turno, tardia = false, alCancelar, alGuardar }: { turno: Turno; tardia?: boolean; alCancelar: () => void; alGuardar: () => void }) {
   const [datos, setDatos] = useState({ motivo: '', diagnostico: '', indicaciones: '', notas: '' });
   const [error, setError] = useState('');
   const [guardando, setGuardando] = useState(false);
   const cambiar = (campo: string) => (e: CambioDeCampo) => setDatos({ ...datos, [campo]: e.target.value });
 
+  // Guarda la consulta
   async function guardar(e: FormEvent) {
     e.preventDefault();
     setGuardando(true);
@@ -271,12 +255,12 @@ function FormularioConsulta({ turno, tardia = false, alCancelar, alGuardar }: { 
   );
 }
 
-// Renglones de la agenda: cupos del horario + turnos dados (incluso fuera de horario)
+// Renglones de la agenda: cupos y turnos
 type PropsRenglones = { turnos: Turno[]; cupos: string[]; actual: Turno | undefined; recienSellado: number | null };
 
 function Renglones({ turnos, cupos, actual, recienSellado }: PropsRenglones) {
   const filas = useMemo(() => {
-    // Los turnos anulados no le sirven al médico: ese renglón queda como cupo libre
+    // los anulados quedan como cupo libre
     const vigentes = turnos.filter((t) => t.estado !== 'cancelado');
     const horas = new Set([...cupos, ...vigentes.map((t) => t.hora)]);
     return [...horas].sort().flatMap((hora) => {
@@ -313,7 +297,7 @@ function Renglones({ turnos, cupos, actual, recienSellado }: PropsRenglones) {
   );
 }
 
-// Cuánto lleva la consulta (o cuándo llegó el que sigue). Solo para hoy.
+// Cuánto lleva la consulta o cuánto espera
 function TiempoDeConsulta({ turno, enConsulta, ritmo }: { turno: Turno; enConsulta: boolean; ritmo: Ritmo | null }) {
   if (!ritmo) return null;
   if (enConsulta && ritmo.enConsulta?.turno.id === turno.id && ritmo.enConsulta.minutos !== null) {

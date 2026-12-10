@@ -1,16 +1,15 @@
-/* Barra superior azul (el "membrete"): marca, navegación según el rol y menú del usuario. */
+// Barra de arriba: marca, menú según el rol y menú del usuario
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useSesion, useUsuario, esAdmin, esRecepcion, tieneAgenda } from '../sesion/ContextoSesion';
 import { ROLES } from '../utilidades/formato';
 import { temaActual, cambiarTema } from '../utilidades/tema';
 
-// Dirección de la página pública. Ya publicado, el mismo servidor la sirve en "/".
-// En desarrollo (npm run dev) el panel corre en el puerto 5174, donde "/" vuelve al panel:
-// la página pública está en su propio servidor de Vite, el 5175.
+// la web pública (en desarrollo está en el 5175)
 const PAGINA_WEB = import.meta.env.VITE_URL_PAGINA_WEB
   || (import.meta.env.DEV ? `${window.location.protocol}//${window.location.hostname}:5175/` : '/');
 
+// Barra de arriba del panel
 export default function Membrete() {
   const { salir } = useSesion();
   const usuario = useUsuario();
@@ -21,13 +20,14 @@ export default function Membrete() {
   const { pathname } = useLocation();
 
   useEffect(() => setMenuAbierto(false), [pathname]);
-  // En el celular la navegación se desliza de costado: la sección actual siempre a la vista
+  // en el celu, que se vea la sección actual
   useEffect(() => {
     const nav = navegacion.current; const activa = nav?.querySelector<HTMLElement>('a.active');
     if (nav && activa && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = activa.offsetLeft - (nav.clientWidth - activa.offsetWidth) / 2;
   }, [pathname]);
   useEffect(() => {
     if (!menuAbierto) return undefined;
+    // Cierra el menú al tocar afuera o con Esc
     const cerrar = (e: MouseEvent | KeyboardEvent) => {
       if (!menu.current?.contains(e.target as Node) || (e instanceof KeyboardEvent && e.key === 'Escape')) setMenuAbierto(false);
     };
@@ -36,7 +36,7 @@ export default function Membrete() {
     return () => { document.removeEventListener('mousedown', cerrar); document.removeEventListener('keydown', cerrar); };
   }, [menuAbierto]);
 
-  // Cada rol ve solo las secciones que puede usar
+  // secciones según el rol
   const secciones = ([
     tieneAgenda(usuario) && ['/mi-agenda', 'Mi agenda', 'journal-medical'],
     esRecepcion(usuario) && ['/turnos', 'Turnos', 'calendar2-week'],
@@ -46,9 +46,9 @@ export default function Membrete() {
     esAdmin(usuario) && ['/obras-sociales', 'Obras sociales', 'shield-plus'],
     esAdmin(usuario) && ['/feriados', 'Feriados', 'calendar2-heart'],
     esAdmin(usuario) && ['/usuarios', 'Usuarios', 'person-lock'],
-  ] as const).filter((s) => s !== false); // [ruta, texto, ícono]
+  ] as const).filter((s) => s !== false);
 
-  // En el celular el botón muestra solo las iniciales ("GP"); el nombre va dentro del menú
+  // en el celu solo las iniciales
   const iniciales = usuario.nombre.replace(/^(Dra?\.|Lic\.)\s+/i, '').split(/\s+/).filter(Boolean)
     .map((palabra) => palabra[0]).filter((_, i, todas) => i === 0 || i === todas.length - 1).join('').toUpperCase();
 

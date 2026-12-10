@@ -1,24 +1,4 @@
-/* =====================================================================
-   TURNOS DEL DÍA (recepción y administración)
-   ---------------------------------------------------------------------
-   Los turnos del día agrupados por médico. Desde acá recepción:
-     - marca que el paciente llegó (pasa a "en espera" y el médico lo ve),
-     - marca que no vino, o anula el turno (libera el cupo),
-     - reprograma un turno a otro día, horario o médico,
-     - da turnos nuevos (botón "Dar turno").
-   Si el día es feriado, o el médico cargó una ausencia después de que se
-   dieron turnos, esos turnos se marcan para reprogramar.
-
-   Para encontrar rápido los días con turnos:
-     - la TIRA DE DÍAS (dos semanas) muestra cuántos turnos hay cada día,
-       cuántos esperan y si alguno hay que reprogramar;
-     - si el día elegido está vacío, se ofrece ir al próximo día con turnos.
-   HOY, arriba, el TABLERO DEL CONSULTORIO: por médico, sus pacientes en
-   verde (en consulta), rojo (esperando) y azul (ya atendido), y a quién
-   hacer pasar. HOY, cada médico muestra también su ritmo: quién está en consulta y hace
-   cuánto, y si va atrasado (con la hora aproximada de cada paciente).
-   Se actualiza sola: cada 5 segundos si es hoy, cada 20 si es otro día.
-   ===================================================================== */
+// Turnos del día (recepción): lista por médico, tablero y botones de estado
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -35,13 +15,14 @@ import { ritmoDelMedico, useAhora, yaEsLaHora, TOLERANCIA_MIN } from '../utilida
 import type { Ritmo } from '../utilidades/ritmo';
 import type { EstadoTurno, Feriado, Turno } from '../tipos';
 
+// "1 turno" / "3 turnos"
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
-const REPROGRAMAR = 'reprogramar' as const; // no es un estado: abre la ventana para elegir otro día
+const REPROGRAMAR = 'reprogramar' as const; // no es un estado, abre la ventana
 
-// Turno que quedó en un día sin atención (feriado o ausencia cargada después de darlo)
+// Si el turno cayó en feriado o ausencia
 const sinAtencion = (t: Turno) => ['pendiente', 'en_espera'].includes(t.estado) && (t.feriado || t.medico_ausente);
 
-// Qué botones mostrar según el estado del turno: [estado nuevo, texto, estilo, ícono]
+// botones según el estado
 type Accion = [estado: EstadoTurno | typeof REPROGRAMAR, texto: string, estilo: string, icono: string];
 const ACCIONES: Partial<Record<EstadoTurno, Accion[]>> = {
   pendiente: [['en_espera', 'Llegó', 'boton-borde', 'door-open'], ['ausente', 'No vino', 'boton-texto', 'person-x'], [REPROGRAMAR, 'Reprogramar', 'boton-texto', 'calendar2-range'], ['cancelado', 'Anular', 'boton-peligro', 'x-circle']],
@@ -49,21 +30,22 @@ const ACCIONES: Partial<Record<EstadoTurno, Accion[]>> = {
   ausente: [['pendiente', 'Deshacer', 'boton-texto', 'arrow-counterclockwise'], [REPROGRAMAR, 'Darle otro día', 'boton-texto', 'calendar2-range']],
 };
 
-// Con un médico que no usa el panel (ese día lo maneja recepción), la secretaria también
-// lo hace pasar al consultorio y marca cuando sale.
+// botones extra si recepción maneja el consultorio
 const DEL_CONSULTORIO: Partial<Record<EstadoTurno, Accion[]>> = {
   pendiente: [['atendiendo', 'Hacer pasar', 'boton', 'box-arrow-in-right']],
   en_espera: [['atendiendo', 'Hacer pasar', 'boton', 'box-arrow-in-right']],
   atendiendo: [['atendido', 'Ya salió', 'boton', 'box-arrow-right'], ['en_espera', 'Volver a la sala', 'boton-texto', 'arrow-counterclockwise']],
 };
+// Botones que corresponden a ese turno
 const accionesDe = (t: Turno): Accion[] => [...(t.maneja_recepcion ? DEL_CONSULTORIO[t.estado] || [] : []), ...(ACCIONES[t.estado] || [])];
 
-// La llegada y el consultorio se marcan el día del turno; "no vino", cuando ya pasó su horario (el servidor controla lo mismo)
+// Si ese botón se puede usar hoy
 const sePuedeHoy = (t: Turno, estado: Accion[0]) => (['en_espera', 'atendiendo', 'atendido'].includes(estado) ? t.fecha === hoy() : estado === 'ausente' ? yaEsLaHora(t) : true);
 
-// Cómo se cuenta cada cambio en el cartelito de "Listo"
+// texto del cartelito
 const HECHO: Partial<Record<EstadoTurno, string>> = { atendiendo: 'pasó al consultorio', atendido: 'salió del consultorio, quedó atendido', en_espera: 'está en la sala de espera', pendiente: 'se deshizo la llegada', ausente: 'quedó como que no vino', cancelado: 'turno anulado, el cupo quedó libre' };
 
+// Pantalla de turnos
 export default function Turnos() {
   const [parametros] = useSearchParams();
   const [fecha, setFecha] = useState(parametros.get('fecha') || hoy());
@@ -74,24 +56,27 @@ export default function Turnos() {
   const [error, setError] = useState('');
   const [recienSellado, setRecienSellado] = useState<number | null>(null);
   const [verAnulados, setVerAnulados] = useState(false);
-  // Hoy se actualiza cada 5 segundos (el tablero del consultorio); otros días, cada 20
+  // hoy refresca cada 5 segundos, otros días cada 20
   const turnos = useDatos<Turno[]>(`/turnos?fecha=${fecha}`, { cadaSegundos: fecha === hoy() ? 5 : 20 });
   const feriado = useDatos<Feriado[]>(`/feriados?desde=${fecha}&hasta=${fecha}`).datos?.[0];
   const ahora = useAhora();
   const esHoy = fecha === hoy();
-  // La tira de días se vuelve a pedir cuando cambia algo en la lista del día
+  // la tira se actualiza cuando cambia algo
   const [cambios, setCambios] = useState(0);
+  // Recarga la lista y la tira
   const recargarTodo = async () => { await turnos.recargar(); setCambios((n) => n + 1); };
 
   const lista = turnos.datos || [];
-  // Los anulados no se muestran salvo que se pidan (el tablero y los totales tampoco los cuentan)
+  // los anulados solo si se piden
   const anulados = lista.filter((t) => t.estado === 'cancelado').length;
   const porMedico = agruparPorMedico(verAnulados ? lista : lista.filter((t) => t.estado !== 'cancelado'));
   const visibles = filtro === 'todos' ? porMedico : porMedico.filter((g) => String(g.medicoId) === filtro);
+  // Cuántos hay en ese estado
   const cuenta = (estado: EstadoTurno) => lista.filter((t) => t.estado === estado).length;
   const activos = lista.filter((t) => t.estado !== 'cancelado').length;
   const aReprogramar = lista.filter(sinAtencion).length;
 
+  // Cambia el estado del turno (lo llama cada botón)
   async function cambiarEstado(turno: Turno, estado: Accion[0]) {
     if (estado === REPROGRAMAR) { setReprogramando(turno); return; }
     if (estado === 'cancelado' && !await confirmar({ titulo: 'Anular turno', mensaje: `¿Anular el turno de ${nombrePaciente(turno)} a las ${turno.hora}? El cupo queda libre para otro paciente.`, aceptar: 'Anular turno', peligro: true })) return;
@@ -104,7 +89,7 @@ export default function Turnos() {
     } catch (e) { setError(mensajeDe(e)); }
   }
 
-  // "Hoy lo maneja recepción": solo por hoy, mañana vuelve a lo habitual del médico
+  // "Hoy lo maneja recepción"
   async function cambiarManejo(medicoId: number, recepcion: boolean) {
     setError('');
     try {
@@ -114,7 +99,7 @@ export default function Turnos() {
     } catch (e) { setError(mensajeDe(e)); }
   }
 
-  // "Deshacer" del cartelito: el turno vuelve a estar dado, si su horario sigue libre
+  // Deshace una anulación
   async function deshacerAnulacion(turno: Turno) {
     setError('');
     try {
@@ -229,6 +214,7 @@ export default function Turnos() {
 
 type GrupoDelMedico = { medicoId: number; medico: string; especialidades: Set<string>; turnos: Turno[] };
 
+// Agrupa los turnos por médico
 function agruparPorMedico(turnos: Turno[]) {
   const grupos = new Map<number, GrupoDelMedico>();
   for (const t of turnos) {
@@ -242,7 +228,7 @@ function agruparPorMedico(turnos: Turno[]) {
     .sort((a, b) => a.turnos[0].hora.localeCompare(b.turnos[0].hora));
 }
 
-// Ritmo del médico HOY: quién está en consulta y si va atrasado
+// Quién está adentro y si va atrasado
 function RitmoDelMedico({ ritmo }: { ritmo: Ritmo }) {
   const partes: ReactNode[] = [];
   const { enConsulta, atraso } = ritmo;

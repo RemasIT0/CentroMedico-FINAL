@@ -1,11 +1,4 @@
-/* =====================================================================
-   RUTAS DE SESIÓN: entrar y salir del panel. Empiezan con /api/sesion
-   ---------------------------------------------------------------------
-   POST /ingresar   { usuario, clave }  abre la sesión (usuario = nombre de usuario o correo)
-   POST /salir                         cierra la sesión
-   GET  /yo                            datos del usuario con sesión abierta
-   POST /cambiar-clave { claveActual, claveNueva }
-   ===================================================================== */
+// Rutas de sesión: entrar, salir y cambiar la contraseña
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import bcrypt from 'bcryptjs';
@@ -16,18 +9,18 @@ import { leerCampos, ErrorDeDatos } from '../utilidades/validar.ts';
 
 const rutas = Router();
 
-// Hash de una contraseña cualquiera: se usa cuando el usuario no existe, para que
-// la respuesta tarde lo mismo y no revele qué usuarios están registrados
+// hash falso para que tarde lo mismo si el usuario no existe
 const HASH_DE_RELLENO = bcrypt.hashSync('usuario-inexistente', 10);
 
-// Máximo 10 intentos cada 15 minutos por dirección IP (frena a quien prueba contraseñas)
+// máximo 10 intentos cada 15 min por IP
 const limiteIntentos = rateLimit({
   windowMs: 15 * 60_000, limit: 10, skipSuccessfulRequests: true,
   message: { error: 'Demasiados intentos fallidos. Esperá 15 minutos.' },
 });
 
+// Iniciar sesión
 rutas.post('/ingresar', limiteIntentos, async (req, res) => {
-  // "correo" se acepta también, por compatibilidad con versiones anteriores del panel
+
   const { usuario: quien, clave } = leerCampos({ ...req.body, usuario: req.body?.usuario ?? req.body?.correo }, {
     usuario: { tipo: 'texto', max: 150, obligatorio: true, nombre: 'usuario' },
     clave: { tipo: 'texto', max: 100, obligatorio: true, nombre: 'contraseña' },
@@ -44,13 +37,16 @@ rutas.post('/ingresar', limiteIntentos, async (req, res) => {
   res.json(await usuariosBD.buscarParaSesion(usuario.id));
 });
 
+// Cerrar sesión
 rutas.post('/salir', (req, res) => {
   cerrarSesion(res);
   res.json({ ok: true });
 });
 
+// Datos del usuario logueado
 rutas.get('/yo', requiereSesion, (req, res) => res.json(req.usuario));
 
+// Cambiar mi contraseña
 rutas.post('/cambiar-clave', requiereSesion, async (req, res) => {
   const { claveActual, claveNueva } = leerCampos(req.body, {
     claveActual: { tipo: 'texto', max: 100, obligatorio: true, nombre: 'contraseña actual' },

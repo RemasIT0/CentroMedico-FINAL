@@ -7,19 +7,20 @@ import { conMayuscula, fechaLarga } from '../lib/fechas';
 import { nombreCompleto } from '../lib/turnos';
 import { Botonera, BotonAtras, BotonColor, Error, FotoMedico, Titulo } from './ui';
 
-// Paso 5: resumen del turno y, una vez guardado, la pantalla de éxito
+// Paso 5: confirmar
 type Props = {
   vez: number; turno: TurnoEnCurso; confirmado: boolean;
   onConfirmar: () => Promise<void>; onDescargar: () => void; onOtroTurno: () => void; onAtras: () => void;
 };
 
+// Resumen del turno y pantalla de listo
 export default function PasoConfirmar({ vez, turno, confirmado, onConfirmar, onDescargar, onOtroTurno, onAtras }: Props) {
   const { paciente, especialidad, medico, fecha, hora } = turno;
   const [indicaciones, setIndicaciones] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<ReactNode>(null);
 
-  // Indicaciones del médico (solo lectura): se consultan cada vez que se llega a este paso
+  // trae las indicaciones del médico
   useEffect(() => {
     setIndicaciones('');
     setError(null);
@@ -27,17 +28,17 @@ export default function PasoConfirmar({ vez, turno, confirmado, onConfirmar, onD
     let vigente = true;
     api.obtenerIndicaciones(medico.id)
       .then((texto) => vigente && setIndicaciones(texto.trim()))
-      .catch(() => {}); // si fallan, el turno se puede confirmar igual
+      .catch(() => {}); // si fallan no pasa nada
     return () => { vigente = false; };
   }, [medico, vez]);
 
+  // Guarda el turno (lo llama el botón Confirmar)
   async function confirmar() {
     setGuardando(true);
     try {
       await onConfirmar();
     } catch (err) {
-      // Por ejemplo, si otro paciente tomó el horario: "Cambiar horario" vuelve al paso 4
-      // (globalThis.Error: acá "Error" es el mensaje rojo de ./ui)
+      // ej: otro tomó el horario (globalThis.Error porque Error es el componente de ui)
       setError(<><i className="bi bi-exclamation-triangle-fill" /> {(err instanceof globalThis.Error && err.message) || 'No se pudo guardar el turno. Intentá nuevamente.'}</>);
     } finally {
       setGuardando(false);
@@ -54,7 +55,7 @@ export default function PasoConfirmar({ vez, turno, confirmado, onConfirmar, onD
         </div>
         <Titulo className="text-azul animate-[aparecer_0.45s_var(--ease-suave)_0.15s_backwards]">¡Turno confirmado!</Titulo>
         <p className="max-w-[460px] text-base text-[#444] animate-[aparecer_0.45s_var(--ease-suave)_0.25s_backwards]">
-          {/* Espacio no separable para que "Dr." no quede solo al final de una línea */}
+          {/* para que "Dr." no quede solo al final */}
           Te esperamos el <strong className="text-tinta">{fechaLarga(fecha)}</strong> a las <strong className="text-tinta">{hora}</strong> hs
           con <strong className="text-tinta">{medico.nombre.replace(/^(\S+\.) /, '$1 ')}</strong>.
         </p>
@@ -115,7 +116,7 @@ export default function PasoConfirmar({ vez, turno, confirmado, onConfirmar, onD
   );
 }
 
-// Un dato del resumen: ícono, título chico y valor
+// dato del resumen
 const Dato = ({ icono, titulo, detalle, children }: { icono: string; titulo: string; detalle?: string; children: ReactNode }) => (
   <div className="flex min-w-0 items-center gap-3">
     <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-[#e7f1ff] text-lg text-acento"><i className={`bi ${icono}`} /></span>

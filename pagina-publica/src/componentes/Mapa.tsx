@@ -3,12 +3,11 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { CENTRO } from '../datos/sitio';
 
-/* Mapa del pie de página (Leaflet + OpenStreetMap), con el marcador del centro,
-   un cartel con los datos y el botón "Cómo llegar".
-   Para cambiar la ubicación: CENTRO.mapa en datos/sitio.ts. */
+// Mapa del pie (Leaflet). La ubicación está en datos/sitio.ts
 const urlComoLlegar = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(CENTRO.mapa.direccion)}`;
 const botonComoLlegar = `<a class="mapa-boton" href="${urlComoLlegar}" target="_blank" rel="noopener"><i class="bi bi-sign-turn-right-fill"></i> Cómo llegar</a>`;
 
+// Arma el mapa con el marcador del centro
 export default function Mapa() {
   const contenedor = useRef<HTMLDivElement>(null);
 
@@ -18,8 +17,8 @@ export default function Mapa() {
     const mapa = L.map(elemento, {
       center: CENTRO.mapa.coordenadas,
       zoom: CENTRO.mapa.zoom,
-      scrollWheelZoom: false,        // no atrapa la rueda del mouse al bajar por la página
-      dragging: !L.Browser.mobile,   // en celulares se puede seguir bajando por la página
+      scrollWheelZoom: false,
+      dragging: !L.Browser.mobile,   // en el celu deja seguir bajando
     });
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -44,7 +43,7 @@ export default function Mapa() {
           ${botonComoLlegar}
         </div>`);
 
-    // Botón fijo "Cómo llegar" en la esquina (se oculta con el cartel abierto)
+    // botón "Cómo llegar"
     const control = new L.Control({ position: 'topright' });
     control.onAdd = () => {
       const div = L.DomUtil.create('div');
@@ -56,7 +55,7 @@ export default function Mapa() {
     mapa.on('popupopen', () => elemento.classList.add('cartel-abierto'));
     mapa.on('popupclose', () => elemento.classList.remove('cartel-abierto'));
 
-    // La rueda del mouse solo hace zoom después de hacer clic en el mapa
+    // zoom con la rueda solo después de un clic
     mapa.on('click', () => mapa.scrollWheelZoom.enable());
     elemento.addEventListener('mouseleave', () => mapa.scrollWheelZoom.disable());
 

@@ -1,10 +1,5 @@
-/* =====================================================================
-   COMANDO: npm run cargar-datos-iniciales
-   ---------------------------------------------------------------------
-   Carga las listas de base-de-datos/datos-iniciales (especialidades,
-   localidades, obras sociales, médicos y sus horarios).
-   Se puede ejecutar más de una vez: no duplica nada.
-   ===================================================================== */
+// npm run cargar-datos-iniciales: carga especialidades, obras sociales, médicos...
+// se puede correr varias veces, no duplica
 import fs from 'node:fs';
 import path from 'node:path';
 import { CONFIG } from '../configuracion.ts';

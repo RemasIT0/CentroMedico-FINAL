@@ -1,16 +1,5 @@
-/* =====================================================================
-   COMANDO: npm run crear-usuario -- <usuario o correo> <contraseña> [rol]
-   ---------------------------------------------------------------------
-   Sirve para crear el PRIMER administrador (después, los usuarios se
-   crean desde el panel, en la sección Usuarios).
-
-   Ejemplos:
-     npm run crear-usuario -- admin MiClaveSegura123 admin
-     npm run crear-usuario -- admin@centromedicopalacio.com MiClaveSegura123 admin
-   Con un correo, el nombre de usuario es lo que está antes de la @ ("admin").
-
-   Si el usuario ya existe, le cambia la contraseña (sirve si el admin la olvidó).
-   ===================================================================== */
+// npm run crear-usuario -- admin MiClave123 admin
+// Para crear el primer admin. Si ya existe, le cambia la contraseña.
 import bcrypt from 'bcryptjs';
 import { consultarUno, cerrarConexion } from '../conexion-bd.ts';
 

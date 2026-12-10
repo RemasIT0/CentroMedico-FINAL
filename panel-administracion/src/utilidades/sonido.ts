@@ -1,31 +1,22 @@
-/* =====================================================================
-   SONIDO DE LOS AVISOS
-   ---------------------------------------------------------------------
-   Un "din-don" corto que genera el propio navegador (Web Audio API):
-   no hay archivos de audio que descargar.
-
-   Los navegadores no dejan sonar nada hasta que la persona hizo clic o
-   tocó una tecla en la página, así que el audio se "destraba" con la
-   primera interacción (ver destrabarSonido, se llama en Aplicacion.tsx).
-
-   Se puede silenciar: la preferencia se guarda en este navegador
-   (localStorage), así que cada computadora de recepción elige.
-   ===================================================================== */
+// Sonido de los avisos: un "din-don" hecho con Web Audio, sin archivos.
+// El navegador no deja sonar hasta el primer clic, por eso hay que destrabarlo.
 const CLAVE = 'sonido-avisos';
 let contexto: AudioContext | null = null;
 
+// Si el sonido está prendido en esta compu
 export const sonidoActivado = () => localStorage.getItem(CLAVE) !== 'no';
+// Prende o apaga el sonido
 export const activarSonido = (si: boolean) => localStorage.setItem(CLAVE, si ? 'si' : 'no');
 
-// Se llama con el primer clic o tecla: a partir de ahí el navegador deja sonar
+// Destraba el audio con el primer clic
 export function destrabarSonido() {
   try {
     contexto ??= new AudioContext();
     if (contexto.state === 'suspended') void contexto.resume();
-  } catch { /* navegador sin audio: los avisos igual se ven */ }
+  } catch { /* sin audio, no pasa nada */ }
 }
 
-// Una nota suave que se apaga sola
+// Toca una nota que se apaga sola
 function nota(frecuencia: number, empieza: number, dura: number) {
   if (!contexto) return;
   const oscilador = contexto.createOscillator();
@@ -41,7 +32,7 @@ function nota(frecuencia: number, empieza: number, dura: number) {
   oscilador.stop(t + dura);
 }
 
-// "Din-don": dos notas, la segunda más grave
+// Suena el din-don
 export function sonarAviso() {
   if (!sonidoActivado() || !contexto || contexto.state !== 'running') return;
   nota(880, 0, 0.6);

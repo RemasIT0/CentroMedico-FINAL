@@ -1,11 +1,4 @@
-/* =====================================================================
-   ACCESO AL PANEL de una persona (empleado o médico). Solo lo ve el admin.
-   ---------------------------------------------------------------------
-   - Si ya tiene usuario: con qué nombre entra (y si está bloqueado),
-     con un enlace a su perfil.
-   - Si no tiene: "Sin usuario" y el botón "Darle acceso", que crea el
-     usuario ahí mismo, ya vinculado a esa persona.
-   ===================================================================== */
+// Acceso al panel de un médico o empleado: crearle usuario, bloquearlo, cambiar clave
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Ventana, Icono } from './Basicos';
@@ -14,10 +7,9 @@ import { FormularioUsuario } from '../paginas/Usuarios';
 export type Acceso = { id: number; usuario: string; activo: boolean };
 export type Persona = { nombre: string; apellido: string; medico_id?: number; empleado_id?: number };
 
-// acceso = { id, usuario, activo } o null
-// persona = { nombre, apellido } + { medico_id } o { empleado_id }
 type Props = { acceso: Acceso | null; persona: Persona; alCambiar: () => void; compacto?: boolean };
 
+// Cuadro de acceso al panel en la ficha
 export default function AccesoAlPanel({ acceso, persona, alCambiar, compacto = false }: Props) {
   const [abierta, setAbierta] = useState(false);
   const rol = persona.medico_id ? 'medico' as const : 'secretaria' as const;

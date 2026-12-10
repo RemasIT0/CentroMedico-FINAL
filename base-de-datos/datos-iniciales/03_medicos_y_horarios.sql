@@ -1,14 +1,5 @@
--- =====================================================================
--- DATOS INICIALES: MÉDICOS, SUS ESPECIALIDADES Y SUS HORARIOS
--- ---------------------------------------------------------------------
--- Son los médicos que la página pública tenía cargados a mano en
--- pagina-publica/src/datos/medicos.js. Desde ahora salen de la base y se
--- modifican desde el panel (sección Médicos).
---
--- Se puede ejecutar más de una vez: no duplica médicos, y los horarios
--- solo se cargan a los médicos que todavía no tienen ninguno.
--- Días: 0=domingo 1=lunes 2=martes 3=miércoles 4=jueves 5=viernes 6=sábado
--- =====================================================================
+-- Médicos, especialidades y horarios. Después se manejan desde el panel.
+-- Días: 0 = domingo ... 6 = sábado
 
 INSERT INTO medicos (codigo, titulo, nombre, apellido, foto, nota_publica, indicaciones) VALUES
   ('marcos-palacio',  'Dr.',  'Marcos Antonio',   'Palacio',      'img/palacio1.jpeg',     'Particulares', NULL),
@@ -53,7 +44,7 @@ JOIN especialidades e ON e.nombre = dato.especialidad
 ON CONFLICT DO NOTHING;
 
 
--- Horarios de atención (de acá salen los cupos de turnos)
+-- horarios (de acá salen los cupos)
 INSERT INTO horarios_medico (medico_id, dia_semana, hora_inicio, hora_fin)
 SELECT m.id, dato.dia, dato.inicio::TIME, dato.fin::TIME
 FROM (VALUES

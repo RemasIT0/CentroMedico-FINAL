@@ -1,10 +1,11 @@
-/* Pantalla de ingreso: nombre de usuario (o correo) y contraseña. */
+// Pantalla de ingreso
 import { useState } from 'react';
 import { useSesion } from '../sesion/ContextoSesion';
 import { mensajeDe } from '../servicios/api';
 import { AvisoError, Campo, Icono } from '../componentes/Basicos';
 import type { FormEvent } from 'react';
 
+// Formulario de usuario y contraseña
 export default function Ingreso() {
   const { ingresar } = useSesion();
   const [usuario, setUsuario] = useState('');
@@ -13,6 +14,7 @@ export default function Ingreso() {
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
 
+  // Intenta entrar
   async function enviar(e: FormEvent) {
     e.preventDefault();
     setError('');

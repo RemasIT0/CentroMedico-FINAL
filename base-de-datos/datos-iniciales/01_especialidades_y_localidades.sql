@@ -1,9 +1,4 @@
--- =====================================================================
--- DATOS INICIALES: ESPECIALIDADES Y LOCALIDADES
--- ---------------------------------------------------------------------
--- Se puede ejecutar más de una vez: lo que ya existe no se duplica
--- (ON CONFLICT DO NOTHING).
--- =====================================================================
+-- Especialidades y localidades (se puede correr varias veces)
 
 INSERT INTO especialidades (nombre) VALUES
   ('Cardiología'), ('Cirugía General'), ('Clínica Médica'), ('Dermatología'), ('Endocrinología'),
@@ -11,8 +6,7 @@ INSERT INTO especialidades (nombre) VALUES
   ('Obstetricia'), ('Odontología'), ('Otorrinolaringología'), ('Psicología'), ('Reumatología')
 ON CONFLICT (nombre) DO NOTHING;
 
--- Localidades de la zona del centro (Concepción, Tucumán).
--- Se pueden agregar más desde el panel. Códigos postales: verificar los vacíos.
+-- localidades de la zona (faltan algunos códigos postales)
 INSERT INTO localidades (nombre, provincia, codigo_postal) VALUES
   ('Concepción',              'Tucumán', '4146'),
   ('Aguilares',               'Tucumán', '4152'),

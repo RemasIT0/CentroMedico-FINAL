@@ -1,8 +1,9 @@
-/* Utilidades de fechas y horas */
+// Fechas y horas
 
 export const DIAS_CORTOS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 export const MESES_CORTOS = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
+// 5 -> "05"
 const dosCifras = (n: number) => String(n).padStart(2, '0');
 
 // "16:30" -> 990 minutos
@@ -14,7 +15,7 @@ export const horaAMinutos = (hora: string): number => {
 // 990 minutos -> "16:30"
 export const minutosAHora = (minutos: number): string => `${dosCifras(Math.floor(minutos / 60))}:${dosCifras(minutos % 60)}`;
 
-// Fecha local "AAAA-MM-DD" (no usar toISOString: usa la hora UTC)
+// Fecha local "AAAA-MM-DD" (toISOString usa UTC, no sirve)
 export const fechaISO = (date: Date): string => `${date.getFullYear()}-${dosCifras(date.getMonth() + 1)}-${dosCifras(date.getDate())}`;
 
 // "AAAA-MM-DD" -> Date local
@@ -33,4 +34,5 @@ export const fechaLarga = (iso: string) =>
 // Date -> "Jue 5 de Nov"
 export const diaYMes = (date: Date) => `${DIAS_CORTOS[date.getDay()]} ${date.getDate()} de ${MESES_CORTOS[date.getMonth()]}`;
 
+// Primera letra en mayúscula
 export const conMayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);

@@ -1,6 +1,4 @@
-/* OBRAS SOCIALES (solo admin): alta, cambio de nombre y desactivación.
-   Una obra social que ya no se atiende se desactiva (no se borra), así
-   los pacientes que la tenían conservan el dato. */
+// Obras sociales (solo admin). No se borran, se desactivan.
 import { useState } from 'react';
 import { api, mensajeDe } from '../servicios/api';
 import { useDatos } from '../utilidades/useDatos';
@@ -9,6 +7,7 @@ import { avisarListo, pedirTexto } from '../componentes/Notificaciones';
 import type { FormEvent } from 'react';
 import type { ObraSocial } from '../tipos';
 
+// Pantalla de obras sociales
 export default function ObrasSociales() {
   const obras = useDatos<ObraSocial[]>('/obras-sociales');
   const [filtro, setFiltro] = useState('');
@@ -20,15 +19,18 @@ export default function ObrasSociales() {
   const lista = todas.filter((o) => (estado === 'todas' || (estado === 'activas') === o.activa)
     && o.nombre.toLowerCase().includes(filtro.toLowerCase()));
 
+  // Agrega una obra social
   async function agregar(e: FormEvent) {
     e.preventDefault();
     setError('');
     try { await api.post('/obras-sociales', { nombre: nueva }); avisarListo(`${nueva} agregada.`); setNueva(''); obras.recargar(); } catch (err) { setError(mensajeDe(err)); }
   }
+  // Activa o desactiva
   async function alternar(o: ObraSocial) {
     setError('');
     try { await api.put(`/obras-sociales/${o.id}`, { nombre: o.nombre, activa: !o.activa }); avisarListo(o.activa ? `${o.nombre} ya no se ofrece.` : `${o.nombre} se vuelve a ofrecer.`); obras.recargar(); } catch (err) { setError(mensajeDe(err)); }
   }
+  // Le cambia el nombre
   async function renombrar(o: ObraSocial) {
     const nombre = await pedirTexto({ titulo: 'Cambiar nombre', etiqueta: 'Nuevo nombre de la obra social', valor: o.nombre });
     if (!nombre || nombre === o.nombre) return;

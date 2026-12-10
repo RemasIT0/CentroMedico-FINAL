@@ -18,9 +18,10 @@ const ESTILO_HORA = {
   elegida: 'border-azul bg-azul text-white',
   ocupada: 'cursor-not-allowed border-borde bg-[#f8f9fa] text-[#444] line-through opacity-45',
 };
+// Ícono
 const icono = (clase: string) => <i className={`bi ${clase}`} />;
 
-// Paso 4: elegir día y horario. Los feriados y los días sin turnos no se pueden elegir.
+// Paso 4: día y hora
 type Props = {
   activo: boolean;
   medico: MedicoWeb | null;
@@ -34,18 +35,19 @@ type Props = {
   onAtras: () => void;
 };
 
+// Días disponibles y horarios
 export default function PasoFechaHora({ activo, medico, fecha, hora, setFecha, setHora, recargaDias, recargaHoras, onContinuar, onAtras }: Props) {
-  const [dias, setDias] = useState<DiaDeAtencion[] | null>(null);   // null mientras se buscan
+  const [dias, setDias] = useState<DiaDeAtencion[] | null>(null);
   const [errorDias, setErrorDias] = useState(false);
-  const [aviso, setAviso] = useState<DiaDeAtencion | null>(null);    // día no disponible que se tocó
+  const [aviso, setAviso] = useState<DiaDeAtencion | null>(null);
   const [horarios, setHorarios] = useState<{ hora: string; ocupado: boolean }[]>([]);
   const [error, setError] = useState<ReactNode>(null);
   const seccionHoras = useRef<HTMLDivElement>(null);
 
-  // Días de atención: se calculan cada vez que se llega a este paso desde los anteriores
+  // calcula los días al llegar al paso
   useEffect(() => {
     if (!medico) return;
-    let vigente = true; // si se cambia de médico mientras se espera, se ignora la respuesta vieja
+    let vigente = true; // para ignorar respuestas viejas
     setDias(null); setErrorDias(false); setAviso(null);
     calcularDias(medico)
       .then((d) => vigente && setDias(d))
@@ -53,7 +55,7 @@ export default function PasoFechaHora({ activo, medico, fecha, hora, setFecha, s
     return () => { vigente = false; };
   }, [medico, recargaDias]);
 
-  // Horarios del día elegido (también se recargan al volver desde el paso 5)
+  // horarios del día elegido
   useEffect(() => {
     setHorarios([]);
     if (!medico || !fecha) return;
@@ -63,13 +65,14 @@ export default function PasoFechaHora({ activo, medico, fecha, hora, setFecha, s
       .then((ocupados) => {
         if (!vigente) return;
         setHorarios(todos.map((h) => ({ hora: h, ocupado: ocupados.includes(h) })));
-        // Si el horario elegido ya no está libre (lo tomó otro paciente), se descarta
+        // si el horario ya no está libre se descarta
         setHora((h) => (h && (ocupados.includes(h) || !todos.includes(h)) ? '' : h));
       })
       .catch(() => vigente && setError(<>{icono('bi-exclamation-triangle-fill')} No pudimos consultar los horarios. Intentá nuevamente.</>));
     return () => { vigente = false; };
   }, [medico, fecha, recargaHoras, setHora]);
 
+  // Elige un día
   function elegirDia({ date }: DiaDeAtencion) {
     setFecha(fechaISO(date));
     setHora('');
@@ -78,7 +81,7 @@ export default function PasoFechaHora({ activo, medico, fecha, hora, setFecha, s
     setTimeout(() => seccionHoras.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 200);
   }
 
-  // Al tocar un feriado o un día sin turnos: explica por qué no se puede elegir
+  // explica por qué no se puede elegir ese día
   function avisarNoDisponible(dia: DiaDeAtencion, e: SyntheticEvent<HTMLElement>) {
     setFecha('');
     setHora('');
@@ -172,6 +175,7 @@ export default function PasoFechaHora({ activo, medico, fecha, hora, setFecha, s
   );
 }
 
+// Etiqueta con ícono
 const Etiqueta = ({ icono: clase, children }: { icono: string; children: ReactNode }) => (
   <label className="mb-3 block text-sm font-semibold text-[#444]">
     <i className={`bi ${clase} mr-1 text-acento`} /> {children}
