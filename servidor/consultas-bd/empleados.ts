@@ -1,5 +1,5 @@
 // Consultas de empleados
-import { consultar, consultarUno, insertar } from '../conexion-bd.ts';
+import { consultar, consultarUno, insertar, enTransaccion } from '../conexion-bd.ts';
 import type { Fila } from '../tipos.ts';
 
 export const CAMPOS = ['nombre', 'apellido', 'dni', 'puesto', 'telefono', 'correo', 'fecha_ingreso', 'activo'];
@@ -28,5 +28,18 @@ export const modificar = (id: number, datos: Fila) =>
     [id, ...CAMPOS.map((campo) => datos[campo])],
   );
 
-// Borra un empleado
-export const eliminar = (id: number) => consultar('DELETE FROM empleados WHERE id = $1', [id]);
+// Un empleado, con el rol de su usuario (si tiene)
+export const obtener = (id: number) =>
+  consultarUno<{ id: number; nombre: string; apellido: string; usuario_id: number | null; usuario_rol: string | null }>(
+    `SELECT e.id, e.nombre, e.apellido, e.usuario_id, u.rol AS usuario_rol
+     FROM empleados e LEFT JOIN usuarios u ON u.id = e.usuario_id
+     WHERE e.id = $1`,
+    [id],
+  );
+
+// Borra un empleado. Si tenía usuario, le bloquea el acceso en la misma transacción
+export const eliminar = (id: number, usuarioId: number | null) =>
+  enTransaccion(async (bd) => {
+    if (usuarioId) await bd.consultar('UPDATE usuarios SET activo = FALSE WHERE id = $1', [usuarioId]);
+    await bd.consultar('DELETE FROM empleados WHERE id = $1', [id]);
+  });

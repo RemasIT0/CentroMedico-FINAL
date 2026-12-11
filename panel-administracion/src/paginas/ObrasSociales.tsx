@@ -13,6 +13,7 @@ export default function ObrasSociales() {
   const [filtro, setFiltro] = useState('');
   const [nueva, setNueva] = useState('');
   const [error, setError] = useState('');
+  const [guardando, setGuardando] = useState(false);
   const [estado, setEstado] = useState<'activas' | 'inactivas' | 'todas'>('activas');
   const todas = obras.datos || [];
   const cuantas = { activas: todas.filter((o) => o.activa).length, inactivas: todas.filter((o) => !o.activa).length, todas: todas.length };
@@ -22,8 +23,11 @@ export default function ObrasSociales() {
   // Agrega una obra social
   async function agregar(e: FormEvent) {
     e.preventDefault();
+    if (guardando) return;
+    setGuardando(true);
     setError('');
     try { await api.post('/obras-sociales', { nombre: nueva }); avisarListo(`${nueva} agregada.`); setNueva(''); obras.recargar(); } catch (err) { setError(mensajeDe(err)); }
+    setGuardando(false);
   }
   // Activa o desactiva
   async function alternar(o: ObraSocial) {
@@ -50,7 +54,7 @@ export default function ObrasSociales() {
         </div>
         <form className="botonera" onSubmit={agregar} style={{ alignItems: 'flex-end' }}>
           <Campo etiqueta="Agregar obra social" id="nueva-os"><input id="nueva-os" className="entrada" value={nueva} onChange={(e) => setNueva(e.target.value)} /></Campo>
-          <button className="boton" type="submit" disabled={!nueva.trim()}><Icono nombre="plus-lg" /> Agregar</button>
+          <button className="boton" type="submit" disabled={guardando || !nueva.trim()}><Icono nombre="plus-lg" /> Agregar</button>
         </form>
       </div>
       <div className="filtros" role="group" aria-label="Estado">

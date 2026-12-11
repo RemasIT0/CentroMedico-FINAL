@@ -92,6 +92,7 @@ function DatosMedico({ medico, alGuardar }: { medico: DatosDeLaFicha | null; alG
     especialidad_ids: medico?.especialidades.map((e) => e.id) || [],
   }));
   const [error, setError] = useState('');
+  const [guardando, setGuardando] = useState(false);
   const cambiar = (campo: string) => (e: CambioDeCampo) => {
     const valor = (e.target as HTMLInputElement).type === 'checkbox' ? e.target.checked : e.target.value;
     const nuevo: DatosFormulario = { ...datos, [campo]: valor };
@@ -108,6 +109,8 @@ function DatosMedico({ medico, alGuardar }: { medico: DatosDeLaFicha | null; alG
   // Guarda los datos del médico
   async function guardar(e: FormEvent) {
     e.preventDefault();
+    if (guardando) return;
+    setGuardando(true);
     setError('');
     try {
       if (medico) {
@@ -120,6 +123,7 @@ function DatosMedico({ medico, alGuardar }: { medico: DatosDeLaFicha | null; alG
         navegar(`/medicos/${id}`);
       }
     } catch (err) { setError(mensajeDe(err)); }
+    setGuardando(false);
   }
 
   const texto = (campo: CampoDeTexto, etiqueta: string, extra: InputHTMLAttributes<HTMLInputElement> = {}) => (
@@ -157,7 +161,7 @@ function DatosMedico({ medico, alGuardar }: { medico: DatosDeLaFicha | null; alG
         </div>
       </div>
       <AvisoError>{error}</AvisoError>
-      <div className="botonera"><button className="boton" type="submit"><Icono nombre="check2" /> {medico ? 'Guardar datos' : 'Crear médico'}</button></div>
+      <div className="botonera"><button className="boton" type="submit" disabled={guardando}><Icono nombre="check2" /> {guardando ? 'Guardando…' : medico ? 'Guardar datos' : 'Crear médico'}</button></div>
     </form>
   );
 }
@@ -166,16 +170,20 @@ function DatosMedico({ medico, alGuardar }: { medico: DatosDeLaFicha | null; alG
 function EditorHorarios({ medico, alGuardar }: { medico: DatosDeLaFicha; alGuardar: () => void }) {
   const [franjas, setFranjas] = useState<Horario[]>(medico.horarios.map((h) => ({ ...h })));
   const [error, setError] = useState('');
+  const [guardando, setGuardando] = useState(false);
   const cambiar = (i: number, campo: keyof Horario, valor: string) => setFranjas(franjas.map((f, j) => (j === i ? { ...f, [campo]: campo === 'dia_semana' ? Number(valor) : valor } : f)));
 
   // Guarda los horarios
   async function guardar() {
+    if (guardando) return;
+    setGuardando(true);
     setError('');
     try {
       await api.put(`/medicos/${medico.id}/horarios`, { horarios: franjas });
       avisarListo('Horarios guardados. Los cupos nuevos ya se ofrecen.');
       alGuardar();
     } catch (e) { setError(mensajeDe(e)); }
+    setGuardando(false);
   }
 
   return (
@@ -196,7 +204,7 @@ function EditorHorarios({ medico, alGuardar }: { medico: DatosDeLaFicha; alGuard
       <AvisoError>{error}</AvisoError>
       <div className="botonera">
         <button type="button" className="boton boton-borde" onClick={() => setFranjas([...franjas, { dia_semana: 1, hora_inicio: '16:00', hora_fin: '20:30' }])}><i className="bi bi-plus-lg" aria-hidden="true" /> Agregar franja</button>
-        <button type="button" className="boton" onClick={guardar}><Icono nombre="check2" /> Guardar horarios</button>
+        <button type="button" className="boton" onClick={guardar} disabled={guardando}><Icono nombre="check2" /> {guardando ? 'Guardando…' : 'Guardar horarios'}</button>
       </div>
     </div>
   );
@@ -207,10 +215,13 @@ function Ausencias({ medico, alCambiar }: { medico: DatosDeLaFicha; alCambiar: (
   const [nueva, setNueva] = useState({ fecha_desde: hoy(), fecha_hasta: hoy(), motivo: '' });
   const [error, setError] = useState('');
   const [afectados, setAfectados] = useState<TurnoAfectado[]>([]);
+  const [guardando, setGuardando] = useState(false);
 
   // Carga una ausencia
   async function agregar(e: FormEvent) {
     e.preventDefault();
+    if (guardando) return;
+    setGuardando(true);
     setError('');
     try {
       const { turnos_afectados: afectados } = await api.post<{ turnos_afectados: TurnoAfectado[] }>(`/medicos/${medico.id}/ausencias`, nueva);
@@ -219,6 +230,7 @@ function Ausencias({ medico, alCambiar }: { medico: DatosDeLaFicha; alCambiar: (
       avisarListo('Ausencia cargada. Esos días no se ofrecen cupos.');
       alCambiar();
     } catch (err) { setError(mensajeDe(err)); }
+    setGuardando(false);
   }
   // Borra una ausencia
   async function quitar(a: Ausencia) {
@@ -240,7 +252,7 @@ function Ausencias({ medico, alCambiar }: { medico: DatosDeLaFicha; alCambiar: (
         <Campo etiqueta="Desde" id="au-desde"><input id="au-desde" type="date" className="entrada" value={nueva.fecha_desde} onChange={(e) => setNueva({ ...nueva, fecha_desde: e.target.value })} /></Campo>
         <Campo etiqueta="Hasta" id="au-hasta"><input id="au-hasta" type="date" className="entrada" value={nueva.fecha_hasta} onChange={(e) => setNueva({ ...nueva, fecha_hasta: e.target.value })} /></Campo>
         <Campo etiqueta="Motivo" id="au-motivo"><input id="au-motivo" className="entrada" value={nueva.motivo} onChange={(e) => setNueva({ ...nueva, motivo: e.target.value })} placeholder="Vacaciones" /></Campo>
-        <button className="boton boton-borde" type="submit"><Icono nombre="plus-lg" /> Agregar</button>
+        <button className="boton boton-borde" type="submit" disabled={guardando}><Icono nombre="plus-lg" /> Agregar</button>
       </form>
       <AvisoError>{error}</AvisoError>
       <TurnosAfectados turnos={afectados} alCerrar={() => setAfectados([])} />

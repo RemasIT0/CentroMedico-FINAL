@@ -121,6 +121,7 @@ export function FormularioUsuario({ usuario = null, para = null, alTerminar }: P
   // sugiere el usuario hasta que lo escriban a mano
   const [usuarioEscrito, setUsuarioEscrito] = useState(Boolean(usuario));
   const [error, setError] = useState('');
+  const [guardando, setGuardando] = useState(false);
 
   // Actualiza un campo
   function cambiar(campo: keyof DatosUsuario) {
@@ -140,6 +141,8 @@ export function FormularioUsuario({ usuario = null, para = null, alTerminar }: P
   // Guarda el usuario
   async function guardar(e: FormEvent) {
     e.preventDefault();
+    if (guardando) return;
+    setGuardando(true);
     setError('');
     // a un admin no se lo bloquea
     const cuerpo = { ...datos, activo: datos.rol === 'admin' ? true : datos.activo, correo: datos.correo || null, medico_id: datos.medico_id || null, empleado_id: datos.rol === 'medico' ? null : datos.empleado_id || null };
@@ -148,7 +151,10 @@ export function FormularioUsuario({ usuario = null, para = null, alTerminar }: P
       else await api.post('/usuarios', cuerpo);
       avisarListo(usuario ? 'Usuario actualizado.' : `Listo: entra al panel como "${cuerpo.usuario.toLowerCase()}".`);
       alTerminar();
-    } catch (err) { setError(mensajeDe(err)); }
+    } catch (err) {
+      setError(mensajeDe(err));
+      setGuardando(false);
+    }
   }
 
   return (
@@ -207,7 +213,7 @@ export function FormularioUsuario({ usuario = null, para = null, alTerminar }: P
         <p className="apoyo">Todos los empleados ya tienen usuario. Para una persona nueva, cargala primero en <strong>Empleados</strong> y dale acceso desde ahí.</p>
       )}
       <AvisoError>{error}</AvisoError>
-      <div className="botonera"><button className="boton" type="submit" disabled={!datos.usuario || (!usuario && !datos.clave)}><Icono nombre={usuario ? 'check2' : 'person-check'} />{usuario ? 'Guardar cambios' : 'Crear usuario'}</button></div>
+      <div className="botonera"><button className="boton" type="submit" disabled={guardando || !datos.usuario || (!usuario && !datos.clave)}><Icono nombre={usuario ? 'check2' : 'person-check'} />{guardando ? 'Guardando…' : usuario ? 'Guardar cambios' : 'Crear usuario'}</button></div>
     </form>
   );
 }

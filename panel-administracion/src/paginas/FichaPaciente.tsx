@@ -146,10 +146,13 @@ export default function FichaPaciente() {
 function Historial({ paciente, alCambiar }: { paciente: DatosDeLaFicha; alCambiar: () => void }) {
   const [nuevo, setNuevo] = useState({ tipo: 'alergia', descripcion: '' });
   const [error, setError] = useState('');
+  const [guardando, setGuardando] = useState(false);
 
   // Agrega un antecedente
   async function agregar(e: FormEvent) {
     e.preventDefault();
+    if (guardando) return;
+    setGuardando(true);
     setError('');
     try {
       await api.post(`/pacientes/${paciente.id}/antecedentes`, nuevo);
@@ -157,6 +160,7 @@ function Historial({ paciente, alCambiar }: { paciente: DatosDeLaFicha; alCambia
       avisarListo('Antecedente agregado.');
       alCambiar();
     } catch (err) { setError(mensajeDe(err)); }
+    setGuardando(false);
   }
 
   // Borra un antecedente
@@ -197,7 +201,7 @@ function Historial({ paciente, alCambiar }: { paciente: DatosDeLaFicha; alCambia
           <Campo etiqueta="Descripción" id="a-desc">
             <input id="a-desc" className="entrada" value={nuevo.descripcion} onChange={(e) => setNuevo({ ...nuevo, descripcion: e.target.value })} placeholder="Ej: penicilina" />
           </Campo>
-          <button className="boton boton-borde" type="submit" disabled={!nuevo.descripcion.trim()}><Icono nombre="plus-lg" /> Agregar</button>
+          <button className="boton boton-borde" type="submit" disabled={guardando || !nuevo.descripcion.trim()}><Icono nombre="plus-lg" /> Agregar</button>
         </form>
         <AvisoError>{error}</AvisoError>
       </section>

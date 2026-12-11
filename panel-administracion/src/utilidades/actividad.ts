@@ -34,6 +34,11 @@ export function describirMovimiento(a: Actividad): string {
   if (a.tabla === 'usuarios' && a.detalle?.includes('ontraseña')) {
     return a.detalle.startsWith('Cambió') ? 'Cambió su propia contraseña' : `Le puso una contraseña nueva a${quien}`;
   }
+  if (a.tabla === 'empleados' && a.accion === 'eliminar' && a.detalle) {
+    // detalle viene como "Ana López · Motivo: renunció"
+    const [nombre, motivo] = a.detalle.split(' · Motivo: ');
+    return `Borró al empleado ${nombre}${motivo ? ` (motivo: ${motivo})` : ''}`;
+  }
   if (a.tabla === 'medicos' && a.detalle === 'Indicaciones para pacientes') return `Cambió las indicaciones de${quien}`;
   let frase = `${VERBOS[a.accion] || a.accion} ${COSAS[a.tabla] || a.tabla.replaceAll('_', ' ')}${quien}`;
   if (!a.sobre) frase = frase.replace(/ de$/, '');

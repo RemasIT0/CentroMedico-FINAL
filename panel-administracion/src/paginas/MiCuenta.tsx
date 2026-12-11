@@ -15,6 +15,7 @@ export default function MiCuenta() {
   const usuario = useUsuario();
   const [claves, setClaves] = useState({ claveActual: '', claveNueva: '', repetida: '' });
   const [error, setError] = useState('');
+  const [guardando, setGuardando] = useState(false);
   const medico = useDatos<FichaMedico>(tieneAgenda(usuario) ? `/medicos/${usuario.medico_id}` : null);
   const cambiar = (campo: string) => (e: CambioDeCampo) => setClaves({ ...claves, [campo]: e.target.value });
 
@@ -23,11 +24,14 @@ export default function MiCuenta() {
     e.preventDefault();
     setError('');
     if (claves.claveNueva !== claves.repetida) return setError('Las dos contraseñas nuevas no coinciden.');
+    if (guardando) return;
+    setGuardando(true);
     try {
       await api.post('/sesion/cambiar-clave', claves);
       avisarListo('Contraseña cambiada.');
       setClaves({ claveActual: '', claveNueva: '', repetida: '' });
     } catch (err) { setError(mensajeDe(err)); }
+    setGuardando(false);
   }
 
   return (
@@ -42,7 +46,7 @@ export default function MiCuenta() {
           <Campo etiqueta="Contraseña nueva (mínimo 8)" id="c-nueva"><input id="c-nueva" type="password" className="entrada" autoComplete="new-password" value={claves.claveNueva} onChange={cambiar('claveNueva')} /></Campo>
           <Campo etiqueta="Repetí la contraseña nueva" id="c-repetida"><input id="c-repetida" type="password" className="entrada" autoComplete="new-password" value={claves.repetida} onChange={cambiar('repetida')} /></Campo>
           <AvisoError>{error}</AvisoError>
-          <div className="botonera"><button className="boton" type="submit"><Icono nombre="key" /> Cambiar contraseña</button></div>
+          <div className="botonera"><button className="boton" type="submit" disabled={guardando}><Icono nombre="key" /> {guardando ? 'Guardando…' : 'Cambiar contraseña'}</button></div>
         </form>
       </section>
       {medico.datos && (

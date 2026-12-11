@@ -21,6 +21,7 @@ export default function Feriados() {
   const [error, setError] = useState('');
   const [afectados, setAfectados] = useState<TurnoAfectado[]>([]);
   const [vista, setVista] = useState('proximos');
+  const [guardando, setGuardando] = useState(false);
 
   const todos = feriados.datos || [];
   const proximos = todos.filter((f) => f.fecha >= hoy());
@@ -31,6 +32,8 @@ export default function Feriados() {
   // Carga un feriado
   async function agregar(e: FormEvent) {
     e.preventDefault();
+    if (guardando) return;
+    setGuardando(true);
     setError('');
     try {
       const { turnos_afectados: turnos, nombre, fecha } = await api.post<Feriado & { turnos_afectados: TurnoAfectado[] }>('/feriados', nuevo);
@@ -39,6 +42,7 @@ export default function Feriados() {
       setAfectados(turnos);
       feriados.recargar();
     } catch (err) { setError(mensajeDe(err)); }
+    setGuardando(false);
   }
 
   // Quita un feriado
@@ -67,7 +71,7 @@ export default function Feriados() {
         <Campo etiqueta="Nombre" id="fe-nombre">
           <input id="fe-nombre" className="entrada" value={nuevo.nombre} onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })} placeholder="Feriado provincial, cierre del centro…" maxLength={120} />
         </Campo>
-        <button className="boton" type="submit" disabled={!nuevo.fecha || !nuevo.nombre.trim()}><Icono nombre="plus-lg" /> Agregar feriado</button>
+        <button className="boton" type="submit" disabled={guardando || !nuevo.fecha || !nuevo.nombre.trim()}><Icono nombre="plus-lg" /> Agregar feriado</button>
       </form>
       <AvisoError>{error || feriados.error}</AvisoError>
       <TurnosAfectados turnos={afectados} alCerrar={() => setAfectados([])} />

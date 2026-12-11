@@ -4,7 +4,7 @@ import { api, mensajeDe } from '../servicios/api';
 import { useDatos } from '../utilidades/useDatos';
 import { dniConPuntos, fechaCorta } from '../utilidades/formato';
 import { AvisoError, Cargando, Campo, Vacio, Ventana, Icono } from '../componentes/Basicos';
-import { avisarListo } from '../componentes/Notificaciones';
+import { avisarListo, pedirTexto } from '../componentes/Notificaciones';
 import AccesoAlPanel from '../componentes/AccesoAlPanel';
 import type { FormEvent, InputHTMLAttributes } from 'react';
 import type { CambioDeCampo, Empleado } from '../tipos';
@@ -77,18 +77,51 @@ function FormularioEmpleado({ empleado, alTerminar }: { empleado: Empleado | nul
     };
   });
   const [error, setError] = useState('');
+  const [guardando, setGuardando] = useState(false);
   const cambiar = (campo: string) => (e: CambioDeCampo) => setDatos({ ...datos, [campo]: (e.target as HTMLInputElement).type === 'checkbox' ? e.target.checked : e.target.value });
 
   // Guarda el empleado
   async function guardar(e: FormEvent) {
     e.preventDefault();
+    if (guardando) return; // evita que se mande dos veces
+    setGuardando(true);
     setError('');
     try {
       if (empleado) await api.put(`/empleados/${empleado.id}`, datos);
       else await api.post('/empleados', datos);
       avisarListo(empleado ? 'Datos del empleado guardados.' : 'Empleado cargado.');
       alTerminar();
-    } catch (err) { setError(mensajeDe(err)); }
+    } catch (err) {
+      setError(mensajeDe(err));
+      setGuardando(false);
+    }
+  }
+
+  // Borra el empleado, pidiendo el motivo
+  async function borrar() {
+    if (!empleado || guardando) return;
+    const quien = `${empleado.apellido}, ${empleado.nombre}`;
+    const motivo = await pedirTexto({
+      titulo: 'Borrar empleado',
+      mensaje: `Se borra la ficha de ${quien}. No se puede deshacer.`
+        + (empleado.usuario_id ? ` Su usuario del panel (${empleado.usuario_nombre}) queda bloqueado y su historial se conserva.` : '')
+        + ' El motivo queda anotado en el historial de actividad.',
+      etiqueta: 'Motivo (por ejemplo: renunció, terminó el contrato, se cargó por error)',
+      aceptar: 'Borrar empleado',
+      minimo: 5,
+      peligro: true,
+    });
+    if (!motivo) return;
+    setGuardando(true);
+    setError('');
+    try {
+      await api.delete(`/empleados/${empleado.id}`, { motivo });
+      avisarListo(`${quien} fue borrado.`);
+      alTerminar();
+    } catch (err) {
+      setError(mensajeDe(err));
+      setGuardando(false);
+    }
   }
 
   // Arma un campo de texto
@@ -112,7 +145,10 @@ function FormularioEmpleado({ empleado, alTerminar }: { empleado: Empleado | nul
         <label className="marca-casilla campo-ancho"><input type="checkbox" checked={datos.activo} onChange={cambiar('activo')} />Trabaja actualmente en el centro</label>
       </div>
       <AvisoError>{error}</AvisoError>
-      <div className="botonera"><button className="boton" type="submit"><Icono nombre="check2" /> Guardar</button></div>
+      <div className="botonera">
+        <button className="boton" type="submit" disabled={guardando}><Icono nombre="check2" /> {guardando ? 'Guardando…' : 'Guardar'}</button>
+        {empleado && <button type="button" className="boton boton-peligro" onClick={borrar} disabled={guardando}><Icono nombre="trash3" /> Borrar empleado</button>}
+      </div>
     </form>
   );
 }

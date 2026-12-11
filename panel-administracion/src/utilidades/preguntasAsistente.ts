@@ -152,6 +152,19 @@ export const PREGUNTAS: Pregunta[] = [
     siguen: ['olvido-clave', 'actividad'],
   },
   {
+    id: 'borrar-empleado', para: 'admin',
+    pregunta: '¿Cómo borro a un empleado?',
+    respuesta: [
+      ['En **Empleados**, tocá **Modificar** en su fila.',
+        'Tocá **Borrar empleado** y escribí el **motivo** (por ejemplo: renunció o se cargó por error).',
+        'Confirmá con **Borrar empleado**.'],
+      'El motivo queda anotado en el historial de actividad. Si la persona tenía usuario del panel, queda **bloqueado** y su historial se conserva.',
+      'Si solo dejó de trabajar y querés conservar su ficha, en lugar de borrarla desmarcá **Trabaja actualmente en el centro**.',
+    ],
+    ir: ['/empleados', 'Ir a Empleados'],
+    siguen: ['acceso', 'actividad'],
+  },
+  {
     id: 'feriado', para: 'admin',
     pregunta: '¿Cómo cargo un feriado?',
     respuesta: [

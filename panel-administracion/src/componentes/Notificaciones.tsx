@@ -50,10 +50,10 @@ export function avisar({ titulo, mensaje, aceptar = 'Entendido' }: { titulo: str
 }
 // Pide un texto (ej: el motivo)
 export function pedirTexto(
-  { titulo, mensaje, etiqueta, valor = '', aceptar = 'Guardar', tipoCampo = 'text', minimo = 1 }:
-    { titulo: string; mensaje?: string; etiqueta: string; valor?: string; aceptar?: string; tipoCampo?: string; minimo?: number },
+  { titulo, mensaje, etiqueta, valor = '', aceptar = 'Guardar', tipoCampo = 'text', minimo = 1, peligro = false }:
+    { titulo: string; mensaje?: string; etiqueta: string; valor?: string; aceptar?: string; tipoCampo?: string; minimo?: number; peligro?: boolean },
 ) {
-  return new Promise<string | null>((responder) => abrirPregunta({ tipo: 'texto', titulo, mensaje, etiqueta, valor, aceptar, tipoCampo, minimo, responder }));
+  return new Promise<string | null>((responder) => abrirPregunta({ tipo: 'texto', titulo, mensaje, etiqueta, valor, aceptar, tipoCampo, minimo, peligro, responder }));
 }
 
 // Ventana de la pregunta

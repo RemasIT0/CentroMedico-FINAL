@@ -38,12 +38,26 @@ async function pedir<T>(metodo: string, ruta: string, cuerpo?: unknown): Promise
   throw new ErrorDelServidor(datos?.error || 'Ocurrió un error. Intentá de nuevo.', respuesta.status);
 }
 
+// Pedidos que cambian datos y todavía no volvieron. Si llega uno idéntico
+// (doble clic, Enter dos veces), se espera la respuesta del primero en vez de
+// mandarlo otra vez: así no se carga nada repetido.
+const enCamino = new Map<string, Promise<unknown>>();
+
+function pedirUnaVez<T>(metodo: string, ruta: string, cuerpo?: unknown): Promise<T> {
+  const clave = `${metodo} ${ruta} ${JSON.stringify(cuerpo ?? null)}`;
+  const yaEnviado = enCamino.get(clave);
+  if (yaEnviado) return yaEnviado as Promise<T>;
+  const promesa = pedir<T>(metodo, ruta, cuerpo).finally(() => enCamino.delete(clave));
+  enCamino.set(clave, promesa);
+  return promesa;
+}
+
 export const api = {
   get: <T = any>(ruta: string) => pedir<T>('GET', ruta),
-  post: <T = any>(ruta: string, cuerpo: unknown = {}) => pedir<T>('POST', ruta, cuerpo),
-  put: <T = any>(ruta: string, cuerpo: unknown) => pedir<T>('PUT', ruta, cuerpo),
-  patch: <T = any>(ruta: string, cuerpo: unknown) => pedir<T>('PATCH', ruta, cuerpo),
-  delete: <T = any>(ruta: string) => pedir<T>('DELETE', ruta),
+  post: <T = any>(ruta: string, cuerpo: unknown = {}) => pedirUnaVez<T>('POST', ruta, cuerpo),
+  put: <T = any>(ruta: string, cuerpo: unknown) => pedirUnaVez<T>('PUT', ruta, cuerpo),
+  patch: <T = any>(ruta: string, cuerpo: unknown) => pedirUnaVez<T>('PATCH', ruta, cuerpo),
+  delete: <T = any>(ruta: string, cuerpo?: unknown) => pedirUnaVez<T>('DELETE', ruta, cuerpo),
 };
 
 // Texto de un error para mostrar
